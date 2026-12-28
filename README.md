@@ -1,69 +1,186 @@
 # 班级学生成绩管理（banjiguanli）
 
-一个基于 **JavaEE8** 技术栈的学生成绩管理系统，用于课程「javaee及高级开发」的个人项目实践。
+> Java EE及高级开发课程设计个人项目仓库：`javaee-cd-2026-24110741091-chenchen`
+> 本仓库由原选题仓库 `cccc273/banjiguanli` 的最终 JavaEE8 版本迁移而来，保留原有提交历史。
+
+## 课程设计基本信息
+
+| 项目 | 内容 |
+| --- | --- |
+| 课程 | Java EE及高级开发课程设计 |
+| 题目 | 班级学生成绩管理（原选题） |
+| 题目编号 / 抽题编号 | 待课程平台选题记录核对后补录（现有四份课程文件和原仓库均未给出编号，不编造） |
+| 姓名 / 学号 / 班级 | 陈琛 / 24110741091 / 软件工程2班 |
+| 仓库名称 | `javaee-cd-2026-24110741091-chenchen` |
+| 技术基线 | JavaEE8（`javax.servlet.*`）+ JDK11 + Tomcat9 + Maven WAR + MySQL8 |
+
+## 文档导航
+
+| 文档 | 说明 |
+| --- | --- |
+| [需求文档.md](./需求文档.md) | 需求规格说明书：背景与边界、角色、用例图/用例描述、FR/BR/NFR、验收标准 AC-01～AC-22 |
+| [架构与数据库文档.md](./架构与数据库文档.md) | 架构设计、ADR、分层/模块/部署图、ER 与三表设计、接口、安全与已知限制 |
+| [AI_LOG.md](./AI_LOG.md) | AI 工具、用途、提示要点、产出摘要、采纳/修改/拒绝及验证记录 |
+| [DEPLOY.md](./DEPLOY.md) | 手工部署与 Docker 部署步骤、验收命令、故障排查 |
+| [docs/需求/需求规格说明书.md](./docs/需求/需求规格说明书.md) | 需求规格说明书正式归档目录版本 |
+| [docs/设计/架构设计说明书.md](./docs/设计/架构设计说明书.md) | 架构设计单册（分层、模块、部署、ADR） |
+| [docs/设计/数据库设计说明书.md](./docs/设计/数据库设计说明书.md) | 数据库设计单册（ER、字段、约束索引、查询路径） |
+| [docs/设计/接口清单.md](./docs/设计/接口清单.md) | HTTP 页面路由与表单接口清单 |
+| [docs/测试/测试用例集.md](./docs/测试/测试用例集.md) | 功能、业务规则、异常、安全与部署测试用例 |
+| [docs/测试/测试报告.md](./docs/测试/测试报告.md) | 已有验证记录、本轮构建/静态核对与未覆盖范围 |
+| [docs/测试/缺陷登记与回归记录.md](./docs/测试/缺陷登记与回归记录.md) | 已知缺陷、严重级别、处置与回归状态 |
+| [docs/测试/安全自查表.md](./docs/测试/安全自查表.md) | SQL注入、认证授权、密码存储、CSRF/XSS、敏感配置自查 |
+
+## AI 工具使用声明
+
+本课程为 AI 友好型课程，项目中实际使用的 AI 工具及用途如下：
+
+| 阶段 | AI 工具 | 用途 | 留痕 |
+| --- | --- | --- | --- |
+| 实验四至实验八（原选题过程） | Trae CN 3.4.25（内置 DeepSeek 模型） | 代码生成草稿与审查、报错解释、SQL/JSP 片段、部署建议与排障；具体采纳、修改、拒绝见记录 | `AI_LOG.md` AI-01～AI-08 与 `docs/实验报告/` |
+| 2026-12-28 课程设计仓库整理 | DeepSeek Harness（deepseek-flash 模型） | 按四份课程设计文件核对要求；将旧 SDD 草稿按最终 JavaEE8 实现重写为需求/架构/数据库/接口/测试文档；整理目录与 README | `AI_LOG.md` AI-09 |
+
+AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与评分口径的内容均依据最终源码、`db/init.sql`、实验报告和课程文件核对；未实现的功能不写入需求，不把旧 Spring Boot 草稿当作最终实现。具体提示要点、产出摘要、人工指示/修正与未采纳建议见 [AI_LOG.md](./AI_LOG.md)。
 
 ## 技术栈
 
 | 层级 | 技术 | 说明 |
-|------|------|------|
-| Web 容器 | Apache Tomcat 9.0.x | 严格使用 `javax.servlet.*`，**不使用 Tomcat10+ / jakarta.\*** |
-| 语言 | JDK 11 | 编译目标 11 |
-| 构建 | Maven 3.8+ | 打包方式 `war` |
-| 数据库 | MySQL 8.0 | 字符集 `utf8mb4` |
-| 持久层 | 纯 JDBC（`PreparedStatement`） | 不引入 ORM，便于理解底层 |
-| 视图 | JSP + JSTL 1.2 + EL | 无 Java 脚本片段 |
-| 会话/权限 | HttpSession + Filter | 登录拦截与统一编码 |
+| --- | --- | --- |
+| Web 容器 | Apache Tomcat 9.0.x | 严格使用 `javax.servlet.*`，**不使用 Tomcat10+ / `jakarta.*`** |
+| 语言/运行时 | JDK 11 | Maven 编译 source/target 11 |
+| 构建 | Maven 3.8+（实测 3.9.9） | `war` 打包，产物 `target/banjiguanli.war` |
+| 数据库 | MySQL 8.0 | 库 `banjiguanli`，字符集 `utf8mb4`，InnoDB |
+| 持久层 | 纯 JDBC + `PreparedStatement` | 无 ORM、无连接池，便于理解底层与防注入 |
+| 视图 | JSP + JSTL 1.2 + EL | 服务端渲染；列表/表单以 JSTL/EL 为主，学生列表保留 1 处清理一次性提示的会话脚本片段（如实说明，见架构文档 §3） |
+| 会话/权限 | `HttpSession` + Filter | 登录拦截（认证）、注销失效、统一 UTF-8 编码；无角色授权 |
+| 运维 | `/health`、Dockerfile、docker-compose、Python 验证脚本 | 探活 + 登录 + 学生列表三步验收 |
 
-> 项目全程坚持 JavaEE8 基线：`javax.servlet.*`、`javax.servlet.jsp.*`、`javax.servlet.http.*`，
-> 未引入任何 `jakarta.*` 依赖，未升级到 JakartaEE9+ 或 Spring Boot。
+> 项目坚持 JavaEE8 基线：`javax.servlet.*`、`javax.servlet.jsp.*`、`javax.servlet.http.*`，未引入 `jakarta.*`，未使用 Spring Boot/Spring MVC/MyBatis-Plus。
 
 ## 核心功能
 
-- 登录 / 注销（`HttpSession` 会话管理，密码以 MD5 摘要存储）
-- 学生管理：列表查询、新增、修改、删除
-- 成绩管理：列表查询、录入、修改、删除（联表显示学生姓名）
-- 业务规则：
-  - 学生姓名、学号不能为空，学号唯一
-  - 分数必须在 0～100 之间
-  - 同一学生同一课程不能重复录入成绩
-  - 成绩修改时记录“最后修改人”
-  - 删除有成绩的学生时，给出关联保护提示
+- **登录 / 注销**：`HttpSession` 会话（30 分钟超时），密码以 MD5 摘要比对；注销 `invalidate()`。
+- **学生管理**：列表查询、新增、修改、删除；姓名与学号必填，学号唯一；删除前检查关联成绩，有成绩则拒绝并提示条数。
+- **成绩管理**：列表联表显示学号/姓名；按学生下拉录入课程与分数；可修改分数、删除成绩；修改时记录当前登录人为“最后修改人”并刷新更新时间。
+- **业务规则**：
+  - 学生姓名、学号不能为空，学号唯一；
+  - 分数必须在 0～100（含 0 与 100，支持 `DECIMAL(5,2)` 两位小数）；
+  - 同一学生同一课程不能重复录入（Service 查重 + `uk_student_course` 唯一键）；
+  - 成绩修改记录最后修改人（登录用户真实姓名）；
+  - 删除有成绩的学生时给出关联保护提示；
+  - 所有 SQL 参数化，登录后才可访问业务页面。
+- **部署与运维**：`/health` 检查应用和数据库；`scripts/verify_deploy.py` 串起健康检查→登录→学生列表；支持独立 Tomcat9 手工部署与 Compose 备选方案。
+- **已有测试材料**：需求验收标准、测试用例集、测试报告、缺陷登记、安全自查见 `docs/测试/`。当前没有 JUnit 自动化测试代码，历史运行验证与未覆盖范围在测试报告与 AI_LOG 中如实说明。
 
-## 项目结构（分层）
+## 项目结构
 
+```text
+javaee-cd-2026-24110741091-chenchen/
+├── README.md
+├── AI_LOG.md
+├── 需求文档.md
+├── 架构与数据库文档.md
+├── DEPLOY.md
+├── docker-compose.yml
+├── Dockerfile
+├── pom.xml
+├── db/
+│   └── init.sql                  # 建库、sys_user/student/score 三表、演示数据
+├── docs/
+│   ├── 需求/需求规格说明书.md
+│   ├── 设计/{架构设计说明书,数据库设计说明书,接口清单}.md
+│   ├── 测试/{测试用例集,测试报告,缺陷登记与回归记录,安全自查表}.md
+│   └── 实验报告/                  # 实验一～八过程报告 PDF
+├── scripts/
+│   └── verify_deploy.py          # 探活、登录、学生列表三步验证
+└── src/main/
+    ├── java/com/chenchen/banjiguanli/
+    │   ├── controller/           # 11 个 Servlet：登录/注销/学生CRUD/成绩CRUD/健康检查
+    │   ├── service/              # UserService / StudentService / ScoreService（业务校验）
+    │   ├── dao/                  # UserDao / StudentDao / ScoreDao（纯 JDBC）
+    │   ├── entity/               # User / Student / Score
+    │   ├── filter/               # EncodingFilter / LoginFilter
+    │   └── util/                 # DBUtil（统一连接与配置外置）
+    ├── resources/
+    │   └── db.properties         # 本地演示默认配置（可被 -D / 环境变量覆盖）
+    └── webapp/
+        ├── WEB-INF/web.xml       # 欢迎页 login.jsp，Session 30 分钟
+        ├── login.jsp / nav.jsp
+        ├── student_list.jsp / student_form.jsp
+        ├── score_list.jsp / score_form.jsp / score_edit.jsp
+        └── css/style.css
 ```
-浏览器 → Controller(Servlet) → Service → DAO → MySQL
-              ↓
-          JSP 视图（JSTL/EL 渲染）
+
+## 数据库初始化说明
+
+1. 确认 MySQL8 已启动；默认配置使用本机端口 `3307`、库 `banjiguanli`、用户 `root`，密码见 `src/main/resources/db.properties`（仅课程演示默认值，可用 `-Ddb.*` 或环境变量覆盖）。
+2. 在仓库根目录执行（会先删除并重建 `banjiguanli` 库，请确认没有需要保留的数据）：
+
+```bash
+mysql -uroot -p < db/init.sql
 ```
 
-```
-src/main/java/com/chenchen/banjiguanli/
-├── controller/   Servlet（登录/注销/学生CRUD/成绩CRUD）
-├── service/      业务层（含业务校验）
-├── dao/          数据访问层（纯 JDBC）
-├── entity/       实体类（User / Student / Score）
-├── filter/       过滤器（编码 / 登录拦截）
-└── util/         DBUtil（统一连接与配置外置）
-```
+3. 脚本会创建 `sys_user`、`student`、`score` 三张表，并插入：
+   - 2 个账号：`admin`、`teacher`，初始密码均为 `123456`（数据库保存 MD5 摘要）；
+   - 3 条学生数据：`2024001` 李明、`2024002` 王芳、`2024003` 赵强；
+   - 4 条成绩数据：Java程序设计 88.5/75.0/66.5，数据库原理 92.0。
+4. 验证行数期望：`sys_user=2`、`student=3`、`score=4`。完整表结构见 [架构与数据库文档.md](./架构与数据库文档.md) §7。
 
-## 本地开发启动方式
+> 安全提示：`db/init.sql` 为开发/演示初始化脚本，包含破坏性的 `DROP DATABASE`；默认演示口令、MD5 摘要与 `db.properties` 本地默认值不得用于生产或公网环境。见 [docs/测试/安全自查表.md](./docs/测试/安全自查表.md)。
 
-1. 初始化数据库：`mysql -uroot -p < sql/init.sql`
-2. 构建：`mvn clean package`（得到 `target/banjiguanli.war`）
-3. 把 WAR 放入 Tomcat9 的 `webapps/`，启动 Tomcat
-4. 访问：`http://localhost:8080/banjiguanli/`（默认账号 `admin` / `123456`）
+## 本地运行步骤
+
+1. **准备环境**：JDK 11（`JAVA_HOME` 指向 JDK11）、Maven 3.8+、Tomcat 9.0.x、MySQL 8.0.x。
+2. **初始化数据库**：见上一节 `mysql -uroot -p < db/init.sql`。
+3. **配置连接**（按需）：默认读取 `src/main/resources/db.properties`；不改源码可用 JVM 参数或环境变量覆盖：
+
+   ```bash
+   -Ddb.url=jdbc:mysql://localhost:3306/banjiguanli?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+   -Ddb.username=root
+   -Ddb.password=你的密码
+   ```
+
+   环境变量为 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`，优先级：`-Ddb.*` > 环境变量 > `db.properties`。
+4. **构建**：
+
+   ```bash
+   mvn clean package
+   ```
+
+   成功得到 `target/banjiguanli.war`。
+5. **部署到 Tomcat9**：将 WAR 复制到 `$CATALINA_HOME/webapps/`（Windows 为 `%CATALINA_HOME%\webapps\`），启动 Tomcat（`startup.sh` / `startup.bat` 或 `catalina.bat run`）。
+6. **访问**：`http://localhost:8080/banjiguanli/`，默认账号 `admin / 123456`（演示账号，页面已预填）。
+7. **验证**：访问 `http://localhost:8080/banjiguanli/health` 应为 `app=UP`、`db=UP`；或运行：
+
+   ```bash
+   python scripts/verify_deploy.py http://localhost:8080/banjiguanli
+   ```
+
+   输出三行 `[PASS]` 且“部署验证结果：全部通过”即表示健康检查、登录跳转、学生列表三步正常。
+
+> 当前运行环境说明：JDK11 + Tomcat9 + MySQL8 是课程基线；若本机 8080/3306 被占用，按 [DEPLOY.md](./DEPLOY.md) 改 Tomcat Connector 端口或通过 `-Ddb.url` 改数据库端口，无需改源码。
 
 ## 部署方式
 
-详见 [DEPLOY.md](./DEPLOY.md)，支持手动部署与 Docker 一键部署两种方式。
+详见 [DEPLOY.md](./DEPLOY.md)：方式一为独立 Tomcat9 + 手工 WAR 部署（推荐/已有历史实测），方式二为 Docker Compose（MySQL8 + Tomcat9；作为备选工件，仓库未留档实际容器启动成功输出）。
 
-## 独立部署验证
+- `Dockerfile` 基于 `tomcat:9.0-jdk11`，要求先在宿主机执行 `mvn clean package` 生成 `target/banjiguanli.war` 再 `docker compose build`。
+- `docker-compose.yml` 中 `mysql` 使用 `mysql:8.0`，挂载 `db/init.sql` 首次初始化，带 `mysqladmin ping` 健康检查；`app` 等待 `service_healthy` 后启动，并通过 `DB_URL/DB_USERNAME/DB_PASSWORD` 连接 `mysql:3306`。
 
-本项目已在**第二套独立环境**中，仅依据 `DEPLOY.md` 从 `git clone` 开始完整复现部署并验证通过：
+## 独立部署验证（仓库留档）
 
-- 环境：Windows 11 + JDK 11.0.33.1 + Maven 3.9.9 + Tomcat 9.0.99（新实例，HTTP 8090）+ MySQL 8.0.29（新库 banjiguanli2）
+本项目曾在**第二套独立环境**中，仅依据 `DEPLOY.md` 从 `git clone` 开始完整复现部署并验证通过：
+
+- 环境：Windows 11 + JDK 11.0.33.1 + Maven 3.9.9 + Tomcat 9.0.99（新实例，HTTP 8090）+ MySQL 8.0.29（新库 `banjiguanli2`）
 - 结果：登录页、学生列表、`/health` 健康检查全部正常，库内 3 名学生 / 4 条成绩初始化正确
 - 可复现验证命令：`python scripts/verify_deploy.py http://localhost:8090/banjiguanli`
+- 实验七本机留档输出：`/health`、`admin` 登录、`/student/list` 三步均为 `[PASS]`
 
-> 说明：原计划的搭档互测因操作期间外网无法访问 github.com，改为离线仓库包交付 + 独立环境复现，过程与结论记录在实验六、实验七报告中。
+> 以上为原选题仓库实验六/七报告与 README 留档的历史实测事实；本次课程设计文档重写与目录迁移未重新安装 Tomcat/MySQL 做部署，详细证据边界见 [docs/测试/测试报告.md](./docs/测试/测试报告.md) 与 [AI_LOG.md](./AI_LOG.md)。
+
+## 已知限制与改进方向
+
+- 密码使用无盐 MD5，所有登录用户权限相同（无角色/权限矩阵）；表单无 CSRF Token，EL 直接输出未统一转义；默认演示凭据随配置提供。详见 [docs/测试/安全自查表.md](./docs/测试/安全自查表.md) 与 [docs/测试/缺陷登记与回归记录.md](./docs/测试/缺陷登记与回归记录.md)。
+- 无自动化单元/集成测试；部署验证脚本仅覆盖健康检查、登录、学生列表三步，其他业务规则用例需后续补充执行与回归。
+- 无事务、无连接池；学生删除保护为“先计数后删除”两步，高并发存在竞态风险。
+- 课程设计后续每轮平台评语整改后，应及时更新代码、需求/设计/测试文档与 `AI_LOG.md`，并按规范提交信息提交、推送、在平台点“版本更新提醒”。

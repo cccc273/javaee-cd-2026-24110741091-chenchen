@@ -1,0 +1,263 @@
+# 班级学生成绩管理（banjiguanli）— AI 使用日志（AI_LOG）
+
+| 项目 | 内容 |
+| --- | --- |
+| 系统名称 | 班级学生成绩管理（banjiguanli） |
+| 仓库地址 | <https://github.com/cccc273/javaee-cd-2026-24110741091-chenchen> |
+| 原选题仓库 | <https://github.com/cccc273/banjiguanli>（其 `javaee8` 分支最终 JavaEE8 实现迁入本课程设计仓库，保留提交历史） |
+| 记录范围 | 最终 JavaEE8 实现（`javax.servlet.*` + Tomcat9 + JDK11 + Maven + MySQL8）；迁移后默认分支为 `main` |
+| 代码基线提交 | `27ce3ed528ef04031428accc67de5370f42de5ba`（原选题 `javaee8` 最新提交，仅追加八份实验报告 PDF；代码定稿见 `06913f4`） |
+| 课程 / 项目 | javaee及高级开发 — 班级学生成绩管理个人项目 |
+| 学生信息 | 陈琛 / 24110741091 / 软件工程2班（取自仓库内实验报告落款） |
+| AI 工具 | ① Trae CN 3.4.25（内置 DeepSeek 模型），实验四至实验七使用；② DeepSeek Harness（deepseek-flash 模型），2026-12-28 课程设计仓库整理与文档重写使用 |
+| 记录依据 | 仓库内 `docs/实验报告/` 八份实验报告（重点实验四至实验八）、Git 提交记录、最终源码与部署文档、2026-12-28 课程设计整理会话记录 |
+| 整理日期 | 2026-12-28 |
+
+> **记录说明**
+>
+> 1. 本日志依据仓库中留档的实验报告、提交记录和最终代码整理，**不是 AI 平台导出的逐字聊天记录**。AI-01 的 prompt 为实验四报告保存的原文，本文照录；其余条目按任务、AI 建议/输出摘要、人工指示或修改、验证结果归纳，不补写未留档的逐字对话。AI-09 来自 2026-12-28 实际整理会话，按要求记录提示要点、产出摘要与人工指示，不冒充逐字导出。
+> 2. 本日志对应最终 JavaEE8 实现：原选题仓库分支为 `javaee8`，迁移后的课程设计仓库默认分支为 `main`；原选题仓库旧 `main` 及 `banjiguanli(2).rar` 中的 Spring Boot 版本不属于本日志的记录对象。
+> 3. 时间口径：AI-01～AI-08 日期取自实验报告落款（2026-10-30 至 2026-12-02）；原仓库 GitHub 提交时间集中在 2026-12-02，系最终集中推送；AI-09 为 2026-12-28 实际整理。提交哈希用于追踪落盘位置，不用于伪造开发时刻。
+
+---
+
+## 1. AI 工具、使用原则与工作流
+
+- **工具与版本**：实验四至实验七使用 Trae CN 3.4.25（内置 DeepSeek 模型）；2026-12-28 课程设计仓库整理使用 DeepSeek Harness（deepseek-flash 模型）。
+- **实验四测试的 AI 能力**：代码生成、报错解释、生成 SQL、生成 JSP 片段。
+- **技术基线**：JavaEE8（`javax.servlet.*`、`javax.servlet.jsp.*`、`javax.servlet.http.*`）+ Tomcat9 + JDK11 + Maven 3.9.9 + MySQL8；不使用 Tomcat10+、`jakarta.*` 或 Spring Boot。
+- **个人工作流（四步）**：**AI 生成 → 人工审查 → 运行验证 → 记录**。AI 输出先看包名、校验条件与分层，再编译运行并用真实数据验证，最后把 prompt、AI 输出、人工修改和验证结果记入报告。
+- **核心原则**：AI 给草稿，人做判断；未经验证和未看懂的 AI 代码不进入最终仓库。
+
+---
+
+## 2. AI 使用总览
+
+| 编号 | 阶段 / 日期 | AI 参与事项 | 人工处置 | 结果 |
+| --- | --- | --- | --- | --- |
+| AI-01 | 实验四 / 2026-10-30 | 生成学生列表 Servlet + JSP 片段 | 去脚本片段改 JSTL，JDBC 下沉到 DAO/Service | 修改后采纳 |
+| AI-02 | 实验四 / 2026-10-30 | 建议改用 Spring Boot 3、升级 Tomcat10 | 违反 `javax.*` + Tomcat9 基线，拒绝 | 拒绝 |
+| AI-03 | 实验五 / 2026-11-06 | 审查成绩分数校验代码 | 发现 `score>0` 不是 0~100 闭区间，修正为双侧边界校验 | 修正后采纳 |
+| AI-04 | 实验五 / 2026-11-06 | 审查数据库配置 | 发现口令明文硬编码，增加 `-D` / 环境变量覆盖 | 加固后采纳 |
+| AI-05 | 实验五 / 2026-11-06 | 给出部署方案建议 | 采纳 Docker Compose 编排；拒绝把 Docker 换成 K8s | 部分采纳 |
+| AI-06 | 实验六 / 2026-11-13 | 辅助排查搭档项目的 Redis 启动报错 | 采纳纯英文路径判断并迁移；拒绝 `redis:6` 容器建议 | 部分采纳（非本项目代码） |
+| AI-07 | 实验七 / 2026-11-20 | 生成 docker-compose 健康检查与依赖片段 | 采纳 `mysqladmin ping` 健康检查与 Compose v2 `service_healthy` 写法 | 采纳 |
+| AI-08 | 实验八 / 2026-12-02 | AI 使用复盘与总结 | 无新增代码变更，结论写入实验八报告 | 复盘归档 |
+| AI-09 | 课程设计仓库整理 / 2026-12-28 | 按四份课程设计文件核对要求，将旧 SDD 草稿按最终 JavaEE8 源码重写为需求/架构/数据库/接口/测试文档，补 README 与 AI 声明、整理仓库目录 | 用户明确仅完成前五步、不登录平台；纠正“先准备合规仓库文件再迁移”的顺序，要求文档以最终代码为准、答辩材料暂不做；AI 未修改业务代码，构建与静态核对结果如实记录 | 文档与仓库结构采纳；业务缺陷保持开放 |
+
+---
+
+## 3. 逐条记录
+
+### AI-01　实验四：学生列表 Servlet + JSP 代码生成
+
+- **日期**：2026-10-30
+- **任务目标**：用 AI 辅助完成核心实体列表 MVP（学生列表 + 新增、登录与过滤器的项目骨架）。
+- **输入给 AI 的 prompt（报告原文）**：
+  > “用 JavaEE8（javax.servlet）写一个学生列表 Servlet，转发到 JSP，JSP 用 JSTL 遍历”
+- **AI 原始输出**：给出了 `StudentListServlet` + JSP 片段；但 JSP 里混用了 `<% %>` 脚本片段，且 Servlet 的 `doGet` 中直接写 JDBC。
+- **人工审查与修改**：
+  1. 删除 AI 原稿中用于遍历展示的脚本片段，改用 JSTL / EL；
+  2. 把 JDBC 下沉到 DAO / Service，Servlet 只调用 Service，不直接碰数据库；
+  3. 修改理由：脚本片段难维护，JDBC 写死在 Servlet 违反分层，也不符合实验二、三已建立的规范。
+- **验证与最终形态**：
+  - 最终 `StudentListServlet.doGet` 只做 `studentService.list()` → 放入 request → 转发 `/student_list.jsp`；
+  - `StudentDao` 用 `PreparedStatement` 与 `try-with-resources` 访问数据库；
+  - `student_list.jsp` 的列表使用 `<c:forEach>` 与 EL 渲染；
+  - **如实核对**：最终 `student_list.jsp` 仍保留 1 处 `<% session.removeAttribute("flashError"); %>`，用于一次性清理错误提示；它不是 AI 原稿中的遍历脚本，其余展示逻辑已改为 JSTL / EL。
+- **处置**：**修改后采纳**。
+- **证据**：实验四报告 §2、§5；`StudentListServlet.java`、`StudentService.java`、`StudentDao.java`、`src/main/webapp/student_list.jsp`；相关提交 `f35e2a18a0`、`ee1b439afc`、`b4cd4ae2e5`。
+
+### AI-02　实验四：AI 建议与 JavaEE8 基线冲突
+
+- **日期**：2026-10-30
+- **AI 建议**：
+  1. 建议改用 Spring Boot 3 重写；
+  2. 建议升级到 Tomcat 10。
+- **冲突分析**：Spring Boot 3 默认使用 `jakarta.*`；Tomcat10 同样使用 `jakarta.*` 包名，与课程固定的 `javax.*` + Tomcat9 基线冲突。
+- **人工处置**：两项均拒绝，坚持 `javax.*` + Tomcat9，不因“更新、更现代”改变技术栈。
+- **验证**：
+  - 最终 `pom.xml` 为 `war` 打包，依赖 `javax.servlet:javax.servlet-api:4.0.1`（provided）、`javax.servlet.jsp-api:2.3.3`、`jstl:1.2`；
+  - 最终源码与 `pom.xml` 中无 `jakarta.*` 引用；
+  - 项目按 JavaEE8 + Tomcat9 路径正常部署（实验五首次外部部署、实验七第二套独立环境复现均通过）。
+- **处置**：**拒绝**。
+- **证据**：实验四报告 §3；实验八报告 §3；`pom.xml`、`README.md`；提交 `f1a38431db` 固定 JavaEE8 骨架。
+
+### AI-03　实验五：分数边界校验审查
+
+- **日期**：2026-11-06
+- **任务目标**：完成登录 → 查看成绩 → 修改成绩并记录修改人 → 看到结果的业务闭环，并补齐“分数 0~100、重复课程拦截”等业务规则。
+- **AI 原始输出**：`ScoreService` 中的分数校验写成 `score>0`，属于边界错误，不等价于“分数必须在 0~100 之间”的闭区间规则。
+- **人工审查与修改**：
+  - 人工发现 AI 条件会把边界判断写错，改为同时检查下界和上界；
+  - 最终 `ScoreService.validateScore` 的实现为：
+    ```java
+    if (score.compareTo(BigDecimal.ZERO) < 0
+            || score.compareTo(new BigDecimal("100")) > 0) {
+        throw new IllegalArgumentException("分数必须在 0 到 100 之间");
+    }
+    ```
+  - 新增 `add` 与修改 `update` 都先调用 `validateScore`，通过后再落库。
+- **验证**：
+  - 实验五报告截图验证越界分数被业务规则拦截；
+  - 最终代码允许 0 和 100 两个端点，只拒绝 `<0` 或 `>100`；同时保留“同一学生同一门课程不能重复录入”的校验。
+- **口径备注**：实验八总结把该问题表述为“把 100 分也拦掉”，但 `score>0` 字面上实际会拒绝 0 分、不会拒绝 100 分；两种表述有出入，但都说明 AI 原条件不是 0~100 闭区间。本日志以最终 `ScoreService` 代码和业务规则为准。
+- **处置**：**修正后采纳**。
+- **证据**：实验五报告 §2；实验八报告 §3；`src/main/java/com/chenchen/banjiguanli/service/ScoreService.java`；提交 `07f9ffb810`。
+
+### AI-04　实验五：数据库配置明文口令审查
+
+- **日期**：2026-11-06（实验七继续验证加固效果）
+- **AI 原始输出**：`db.properties` 中数据库口令以明文写死（实验报告记为 `root123`），属于敏感信息硬编码。
+- **人工审查与加固**：
+  - 修改 `DBUtil`，配置优先级改为：**系统属性 `-Ddb.*` > 环境变量 `DB_*` > `db.properties` 默认值**；
+  - 部署时可用 `-Ddb.url` / `-Ddb.username` / `-Ddb.password` 或 `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 覆盖，不必改源码；
+  - 说明：仓库的 `db.properties` 仍保留本地开发默认值，加固点是把“只能写死在配置里”改为“可外置覆盖”，Docker 方案通过环境变量注入。
+- **验证**：
+  - 实验七分别用默认 `db.properties` 与 `-Ddb.url` 指向新库 `banjiguanli2` 各启动一次，学生列表均正常加载；
+  - 最终 `DBUtil.java` 确实按 `System.getProperty` → `System.getenv` → `props` 的顺序取值；`docker-compose.yml` 的 `app` 服务通过 `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 注入。
+- **处置**：**加固后采纳**。
+- **证据**：实验五报告 §2；实验七报告 §2；`DBUtil.java`、`src/main/resources/db.properties`、`docker-compose.yml`；提交 `80bb521985`、`57d4b84c77`。
+
+### AI-05　实验五：部署方案建议（采纳与拒绝）
+
+- **日期**：2026-11-06
+- **有用建议（采纳）**：用 Docker Compose 把 MySQL 与 Tomcat 一键编排。人工采纳并写入 `docker-compose.yml`（MySQL 8.0 + 应用容器，含数据卷、初始化脚本挂载、网络与端口映射）；`Dockerfile` 同步保留为容器构建工件。
+- **不适用建议（拒绝）**：AI 建议“直接把 Docker 换成 K8s”。对单机课程项目属于过度设计，未采纳。
+- **验证与证据边界**：
+  - 本机未安装 Docker Desktop、也无云服务器，因此实际验证走的是**独立 Tomcat9 手工部署 WAR**：`mvn clean package` 后把 `banjiguanli.war` 放入 `webapps`，启动后本机与局域网地址均访问正常；
+  - 实验八 README 记录在第二套独立环境（新 Tomcat 实例 8090 + 新库 `banjiguanli2`）从 clone 复现部署通过；
+  - 仓库留档没有实际执行 Docker Compose 启动的输出，因此本日志只记“Docker Compose 采纳为备选方案并提交工件”，不声称已完成容器实测。
+- **处置**：**Compose 采纳；K8s 拒绝**。
+- **证据**：实验五报告 §3、§4、§8；`docker-compose.yml`、`Dockerfile`、`DEPLOY.md`；提交 `57d4b84c77`。
+
+### AI-06　实验六：搭档项目 Redis 启动报错排查（非本项目代码）
+
+- **日期**：2026-11-13
+- **范围说明**：本项是课程实验六中部署搭档刘东的“智客通（zhiketong）”时的 AI 辅助排障，**不涉及 banjiguanli 的代码变更**；仅因该使用记录已写入仓库内实验六报告而保留在日志中。
+- **输入给 AI 的报错（报告记录）**：Redis for Windows 启动时报 `Can't chdir to 'd:/八个文件/deploy2/redis': 系统找不到指定的文件`，路径实际存在。
+- **AI 判断与建议**：Windows 版 Redis 对非 ASCII 工作目录支持不完整，建议把工作目录换成纯英文路径；并解释了 `dir` 配置项与启动时 `chdir` 的关系。
+- **人工处置与验证**：
+  - 采纳路径建议，将目录迁到 `D:\zkredis`，`redis-cli -p 6380 ... PING` 返回 `PONG`，问题一次解决；
+  - AI 另建议“直接用 Docker 起 `redis:6` 容器，一条命令解决”；因本机没有 Docker，且不愿给验收环境增加额外依赖，**拒绝**该建议。
+- **结论**：属于“换环境适配”的正确判断，不涉及修改搭档代码逻辑。
+- **处置**：**路径迁移建议采纳并验证成功；Docker 容器建议拒绝**。
+- **证据**：`docs/实验报告/实验六 配对编程与搭档项目首次部署.pdf` §8。
+
+### AI-07　实验七：部署加固中的 docker-compose 片段
+
+- **日期**：2026-11-20
+- **任务目标**：对个人项目做部署加固：数据库配置外置（AI-04 的延续）+ 增加健康检查接口与部署验证脚本 + 完善部署文档。
+- **AI 输出与采纳**：
+  1. 让 AI 生成 docker-compose 健康检查片段，AI 给出 `mysqladmin ping` 的 `healthcheck`，兼容 MySQL8，**采纳**；
+  2. AI 建议使用 `depends_on: condition: service_healthy`（Compose v2 语法），人工核对后确认本机使用 Compose v2，**采纳**。
+- **最终文件核对**：
+  - `docker-compose.yml` 的 `mysql` 服务包含 `healthcheck`：`test: ["CMD", "mysqladmin", "ping", ...]`、`interval: 10s`、`timeout: 5s`、`retries: 5`、`start_period: 20s`；
+  - `app` 服务包含 `depends_on: mysql: condition: service_healthy`，等待数据库健康后再启动。
+- **验证与证据边界**：写法已在最终 Compose 文件中保留，报告记录已核对本机 Compose v2；实际运行验证的是手工 Tomcat 部署下 `/health` 返回 `app=UP` / `db=UP`，以及 `scripts/verify_deploy.py` 三步全部通过。仓库未记录 Compose 容器实际启动输出，本节不把语法采纳等同于容器实测。
+- **处置**：**采纳**。
+- **证据**：实验七报告 §5；`docker-compose.yml` 第 28–33、44–46 行；`HealthServlet.java`、`scripts/verify_deploy.py`；提交 `57d4b84c77`、`a2948d1533`、`f2b4edc2f7`。
+
+### AI-09　课程设计仓库合规整理与文档重写
+
+- **日期**：2026-12-28
+- **工具**：DeepSeek Harness（deepseek-flash 模型），作为课程设计整理阶段的 AI 助手。
+- **任务目标**：按老师微信群最新通知与四份课程设计文件（教学计划、考核大纲、考核内容及评分要点、设计方案）完成课程设计前五步：确认合规仓库名、保留最终 JavaEE8 代码、补齐并重写合规文档、按第九大点差距整改可处理项、推送到新仓库；**不登录课程平台、不填写令牌、不点“版本更新提醒”，暂不准备答辩材料**。
+- **提示要点（按本次实际会话归纳，非逐字导出）**：
+  1. 用户先要求检查旧仓库与压缩包是否缺少 `AI_LOG`、需求文档、架构与数据库文档，并要求在 D 盘保存产出；
+  2. 用户随后提供四份课程设计 Word 文件，要求提取对本作业有用的要求；
+  3. 用户指定年份 `2026`、学号 `24110741091`、姓名拼音 `chenchen`，要求“结合第九大点这些要求完成前五步，答辩材料不用管”；
+  4. 用户纠正执行顺序：应先按要求把合规仓库及库内文件准备好，再迁移原选题仓库，不能一开始就把旧仓库克隆当成新仓库成果；
+  5. 用户明确要求不执行课程平台登录、令牌填写、版本更新提醒等第 6、7 步。
+- **AI 产出摘要**：
+  - 核对四份课程文件与老师通知的冲突：仓库命名按最新通知 `javaee-cd-年份-学号-姓名拼音`，年份 2026；正式结构要求 `docs/需求`、`docs/设计`、`docs/测试`、`db/`、根目录 `README.md`、`AI_LOG.md` 等；
+  - 按最终 JavaEE8 源码重写 `需求文档.md`（背景边界、角色、用例图/描述、FR/BR/NFR、AC-01～AC-22），移除旧 SDD 中未实现的 Spring Boot/统计/班级学期等功能；
+  - 按真实代码重写 `架构与数据库文档.md`：技术选型与 ADR、总体分层/模块/部署图、登录/CRUD/删除保护调用链、MySQL 三表 ER/字段/约束/索引、表单接口清单、安全设计、已知限制与追踪；
+  - 生成 `docs/需求/需求规格说明书.md`、`docs/设计/{架构设计说明书,数据库设计说明书,接口清单}.md`，与根目录综合文档同源，防止多版本口径不一致；
+  - 更新 `README.md`：补课程设计基本信息、题目编号待平台补录标记（不编造）、文档导航、AI 工具使用声明、分层项目结构、数据库初始化、运行/部署步骤、历史验证与已知限制；
+  - 按正式目录将数据库脚本 `sql/init.sql` 迁为 `db/init.sql`，同步 README、DEPLOY、docker-compose 挂载路径；完善 `.gitignore` 对 `.env*`、`*.local*`、证书密钥、`data/` 的忽略；
+  - 新增 `docs/测试/{测试用例集,测试报告,缺陷登记与回归记录,安全自查表}.md`，如实记录本轮构建通过、静态核对结果、历史运行留档、DEF-001～DEF-014 已知缺陷/限制与待回归计划；
+  - 实际执行构建验证：隔离副本上用 JDK11 + Maven 3.9.9 运行 `mvn -B -ntp clean package`，`BUILD SUCCESS`，23 个源文件编译，产出 `banjiguanli.war` 4,326,397 字节；静态核对 `jakarta.*`=0、11 Servlet、2 Filter、15 处 `prepareStatement`、0 处 `createStatement`、7 JSP 中仅 1 处脚本片段 `student_list.jsp:13`、自动化测试 `No tests to run`。
+- **人工指示 / 审查与修改**：
+  - 用户纠正了“先迁移/先克隆、后整理文件”的执行顺序，最终方案调整为在合规仓库先准备代码与文档内容、按规范提交后再推进远端；
+  - 用户限定范围仅前五步，排除课程平台操作与答辩材料；AI 未生成答辩 PPT/演示脚本/工程总结报告；
+  - 本轮 AI 未改动业务 Java/JSP 逻辑（保留原最终实现以便与实验报告/历史验证一致），只迁移数据库脚本目录、更新文档与忽略规则；已知安全/测试缺陷不由 AI 擅自宣称修复，保持开放登记；
+  - **待本人复核**：生成文档中的需求表述、测试用例状态、安全自查与答辩口径需由本人阅读核对并在后续迭代/答辩前内化；AI 输出作为经用户指示采纳的整理稿纳入仓库，不冒充学生本人逐字撰写。
+- **处置 / 验证**：**文档与仓库结构采纳**；构建与静态核对通过；功能性/部署运行动态回归本轮未执行（历史留档另行说明）。文档正文引用的原始实验报告、提交记录与代码均可追溯。
+- **证据**：根目录 `README.md`、`需求文档.md`、`架构与数据库文档.md`、`AI_LOG.md`、`.gitignore`、`db/init.sql`、`Dockerfile`、`docker-compose.yml`、`DEPLOY.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`；本仓库课程设计文档系列提交（`docs(...)`/`refactor(db)`/`chore(git)` 等，见 `git log`）。
+
+---
+
+## 4. 实验八：AI 使用复盘
+
+- **最信任 AI 的地方**：格式化的机械代码，例如 SQL 建表语句、`pom.xml` 依赖、`docker-compose` 配置、JSP 的 JSTL 循环模板。这类内容规范明确、出错容易一眼看出，AI 生成后稍作检查即可使用。
+- **最不信任 AI 的地方**：涉及版本兼容的业务代码。AI 多次建议把项目改成 Spring Boot 3 或 Tomcat10，一旦照做就会引入 `jakarta.*`，直接违背课程基线；其次是业务规则边界，例如把“分数 0~100”生成成不等价的条件。
+- **典型错误识别**：AI 以“更现代”为由建议升级到 Tomcat10 / Spring Boot 3。识别方法是看到 `jakarta.servlet` 或 Tomcat10 就立即对照基线 `javax.servlet` + Tomcat9，不一致就拒绝并改回。
+- **给下一届的提醒**：AI 默认按“最新最流行”给答案，但课程要求固定的旧版本基线；永远先让 AI 说清它用的是 `javax` 还是 `jakarta`、Tomcat9 还是 Tomcat10，再决定是否采信。
+- **结论**：AI 是加速器，但方向盘必须握在自己手里——“AI 给草稿，人做判断”。
+- **处置**：无新增代码变更，复盘写入实验八报告并随最终提交 `27ce3ed528` 归档。
+- **证据**：`docs/实验报告/实验八 GitHub最终提交与课程总结.pdf` §3、§6。
+
+---
+
+## 5. 人工验证与最终仓库核对
+
+### 5.1 最终代码静态核对（对照 `javaee8` 最新提交）
+
+| 核对项 | 结果 | 仓库证据 |
+| --- | --- | --- |
+| 技术基线保持 JavaEE8 / Tomcat9 | 通过：`war` 打包，JDK11 编译目标；依赖 `javax.servlet-api:4.0.1`（provided）、`javax.servlet.jsp-api:2.3.3`、`jstl:1.2`；源码与 `pom.xml` 无 `jakarta.*` | `pom.xml`、`src/main/java/**` |
+| 学生列表分层 | 通过：`StudentListServlet` 只调用 `StudentService`；JDBC 在 `StudentDao`，使用 `PreparedStatement` | `StudentListServlet.java`、`StudentService.java`、`StudentDao.java` |
+| 视图使用 JSTL / EL | 基本落实：学生列表使用 `<c:forEach>` 与 EL；保留 1 处清理 `flashError` 的 `session.removeAttribute` 脚本片段 | `src/main/webapp/student_list.jsp` |
+| 分数 0~100 闭区间 | 通过：最终 `validateScore` 拒绝 `<0` 或 `>100`，新增与修改共用 | `ScoreService.java` |
+| 数据库配置外置 | 通过：`-Ddb.*` > `DB_*` 环境变量 > `db.properties` 默认值 | `DBUtil.java`、`docker-compose.yml` |
+| 健康检查接口 | 通过：`/health` 返回 `app=UP`、`db=UP`；数据库连不上返回 503 与 `db=DOWN`；已放行登录拦截 | `HealthServlet.java`、`LoginFilter.java` |
+| 部署验证脚本 | 通过：探活 → `admin` 登录跳转到学生列表 → 列表页标题渲染，三步全部通过才退出 0 | `scripts/verify_deploy.py` |
+| 视图代码片段如实说明 | 最终仓库并非“零 `<% %>`”，但仅剩上述 1 处一次性清理；AI 原稿中的遍历脚本已改为 JSTL / EL | `student_list.jsp` 第 13 行 |
+
+### 5.2 仓库留档的实测记录
+
+- **实验七本机部署验证**（报告记录的输出）：
+  ```text
+  $ python scripts/verify_deploy.py http://localhost:8080/banjiguanli
+  [PASS] 健康检查  /health -> app=UP  db=UP
+  [PASS] 登录  admin/****** -> http://localhost:8080/banjiguanli/student/list
+  [PASS] 学生列表  /student/list -> 标题与表格渲染正常
+  部署验证结果：全部通过
+  ```
+- **最终 README 记录的独立环境复现**：Windows 11 + JDK 11.0.33.1 + Maven 3.9.9 + Tomcat 9.0.99（新实例，HTTP 8090）+ MySQL 8.0.29（新库 `banjiguanli2`）；仅依据 `DEPLOY.md` 从 clone 复现，登录页、学生列表、`/health` 均正常，库内 3 名学生 / 4 条成绩初始化正确；复现命令 `python scripts/verify_deploy.py http://localhost:8090/banjiguanli`。
+- **Git 提交记录**：默认分支 `javaee8` 共 25 次提交（GitHub 实际记录），最终提交 `27ce3ed528ef04031428accc67de5370f42de5ba`；此前 `06913f4c76` 为 README 定稿，`27ce3ed` 仅追加八份实验报告 PDF。实验八报告正文记录的“24 次”是追加报告 PDF 之前的数量。
+- **迁移后的课程设计仓库**：保留原 `javaee8` 完整提交历史，代码基线仍为 `27ce3ed528`；2026-12-28 新增课程设计文档、README/目录规范整理与测试材料提交（见 `git log`）。
+- **局限如实说明**：本日志 AI-01～AI-08 的验证记录来自仓库留档报告与 README；AI-09 本轮实际执行了隔离副本 Maven 构建与源码静态核对，未在本地重新安装/启动 Tomcat、MySQL 做全量运行部署；Docker Compose 与第二套独立环境的运行结论均为仓库已有留档，不冒充本次新执行的实测。
+
+---
+
+## 6. 记录边界与差异说明
+
+1. **非逐字原始聊天导出**：仅 AI-01 有报告留档的 prompt 原文，其余为报告归纳；不虚构未留档的 prompt、模型回复原文或耗时。
+2. **证据口径以最终代码为准**：实验八总结对 `score>0` 的文字描述（“100 分也拦掉”）与实际表达式行为不一致，已在 AI-03 注明；最终代码为 0~100 闭区间。
+3. **脚本片段表述以实际文件为准**：实验四报告说“删掉脚本片段改用 JSTL”，最终仓库仍保留 1 处 `session.removeAttribute("flashError")`；AI_LOG 按最终文件如实记录，不写成完全零脚本。
+4. **Compose 方案证据边界**：最终仓库保留 Compose 文件及 AI 建议的健康检查 / 依赖写法；留档实测的是独立 Tomcat9 手工部署与验证脚本，未记录 Compose 容器实际启动结果。
+5. **实验六为搭档项目**：Redis 排障针对 `zhiketong` 部署环境，不改变 `banjiguanli` 源码，单列为 AI-06 并明确标注。
+6. **AI-09 为课程设计整理阶段实际会话**：只记录本次实际请求与产出，不伪造原始 prompt 逐字稿；AI 生成的需求/设计/测试文档需本人最终复核并内化，测试报告明确区分本轮实测、静态核对与历史留档，不把历史通过写成当前重新执行。
+7. **旧 SDD 拆分稿与最终提交稿的区别**：此前从旧 Spring Boot SDD 拆出的需求/架构草稿仅用于抽取结构；本次课程设计仓库提交的是按最终 JavaEE8 代码重写的 v1.0，旧草稿不进入最终文档验收口径。
+
+---
+
+## 7. 证据追踪表
+
+| 编号 | 报告 / 留档证据 | 最终代码或工件 | 关联提交（短哈希） |
+| --- | --- | --- | --- |
+| AI-01 | 实验四报告 §2、§5 | `StudentListServlet.java`、`StudentService.java`、`StudentDao.java`、`student_list.jsp` | `f35e2a18a0`、`ee1b439afc`、`b4cd4ae2e5` |
+| AI-02 | 实验四报告 §3；实验八报告 §3 | `pom.xml`、`README.md`、全部 `javax.servlet` 源码 | `f1a38431db` |
+| AI-03 | 实验五报告 §2；实验八报告 §3 | `ScoreService.java` | `07f9ffb810` |
+| AI-04 | 实验五报告 §2；实验七报告 §2 | `DBUtil.java`、`db.properties`、`docker-compose.yml` | `80bb521985`、`57d4b84c77` |
+| AI-05 | 实验五报告 §3、§4、§8 | `docker-compose.yml`、`Dockerfile`、`DEPLOY.md` | `57d4b84c77` |
+| AI-06 | 实验六报告 §8 | 仅报告留档，无 banjiguanli 代码变更 | — |
+| AI-07 | 实验七报告 §5 | `docker-compose.yml`、`HealthServlet.java`、`scripts/verify_deploy.py` | `57d4b84c77`、`a2948d1533`、`f2b4edc2f7` |
+| AI-08 | 实验八报告 §3、§6 | `docs/实验报告/**`（八份 PDF） | `27ce3ed528`（最终提交） |
+| AI-09 | 2026-12-28 整理会话；四份课程设计文件；最终源码与构建实测 | `README.md`、`需求文档.md`、`架构与数据库文档.md`、`AI_LOG.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`、`db/init.sql`、`.gitignore` | 本仓库课程设计文档系列提交（见 `git log`） |
+
+---
+
+**日志结论**：AI 在模板化代码生成、SQL/依赖草稿、部署辅助、报错解释以及课程设计文档整理与核对上提高了效率；实验阶段的版本基线、业务规则边界、安全配置和分层结构输出经过人工审查、修改或拒绝，并通过构建、部署和仓库留档验证；AI-09 的课程设计文档按最终代码与课程文件重写，已实际执行构建与静态核对，运行回归与业务安全缺陷如实登记为后续迭代任务，所有 AI 辅助内容均已在 README 与日志中声明。
