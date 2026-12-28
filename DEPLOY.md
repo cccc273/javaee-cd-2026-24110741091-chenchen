@@ -41,9 +41,9 @@ mvn clean package
 
 ```bash
 # 方式 A：命令行
-mysql -uroot -p < sql/init.sql
+mysql -uroot -p < db/init.sql
 
-# 方式 B：Navicat/DBeaver/DataGrip 打开 sql/init.sql 执行
+# 方式 B：Navicat/DBeaver/DataGrip 打开 db/init.sql 执行
 ```
 
 脚本会自动：
