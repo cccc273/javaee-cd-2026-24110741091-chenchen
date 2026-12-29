@@ -7,7 +7,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>成绩管理 - 班级学生成绩管理</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.0">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.1">
 </head>
 <body>
 <%@ include file="nav.jsp" %>
@@ -73,10 +73,10 @@
                   <td><span class="id-chip">#${sc.id}</span></td>
                   <td><span class="mono"><c:out value="${sc.studentNo}" /></span></td>
                   <td>
-                    <span class="person-cell">
+                    <a class="person-cell person-link" href="${ctx}/student/detail?id=${sc.studentId}" title="查看 ${fn:escapeXml(sc.studentName)} 的成绩档案">
                       <span class="person-avatar"><c:out value="${fn:substring(sc.studentName, 0, 1)}" /></span>
-                      <span><c:out value="${sc.studentName}" /></span>
-                    </span>
+                      <strong><c:out value="${sc.studentName}" /></strong>
+                    </a>
                   </td>
                   <td><strong><c:out value="${sc.courseName}" /></strong></td>
                   <td><span class="score-text"><c:out value="${sc.score}" /></span></td>
