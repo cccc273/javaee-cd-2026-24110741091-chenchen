@@ -19,7 +19,7 @@ public class ScoreDao {
     public List<Score> findAll() throws SQLException {
         String sql = "SELECT s.id, s.student_id, st.student_no, st.name AS student_name, " +
                      "s.course_name, s.score, s.modifier, s.create_time, s.update_time " +
-                     "FROM score s JOIN student st ON s.student_id = st.id ORDER BY s.id DESC";
+                     "FROM score s JOIN student st ON s.student_id = st.id ORDER BY s.id ASC";
         List<Score> list = new ArrayList<>();
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -29,6 +29,42 @@ public class ScoreDao {
             }
         }
         return list;
+    }
+
+    /** 按学号、学生姓名或课程名模糊搜索，结果按成绩 ID 从小到大排列。 */
+    public List<Score> search(String keyword) throws SQLException {
+        String sql = "SELECT s.id, s.student_id, st.student_no, st.name AS student_name, " +
+                     "s.course_name, s.score, s.modifier, s.create_time, s.update_time " +
+                     "FROM score s JOIN student st ON s.student_id = st.id " +
+                     "WHERE st.student_no LIKE ? OR st.name LIKE ? OR s.course_name LIKE ? ORDER BY s.id ASC";
+        String like = "%" + keyword + "%";
+        List<Score> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, like);
+            ps.setString(2, like);
+            ps.setString(3, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    /** 返回已录入过的课程名，供录入表单做输入联想。 */
+    public List<String> findDistinctCourseNames() throws SQLException {
+        String sql = "SELECT DISTINCT course_name FROM score ORDER BY course_name ASC";
+        List<String> names = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                names.add(rs.getString("course_name"));
+            }
+        }
+        return names;
     }
 
     public Score findById(int id) throws SQLException {

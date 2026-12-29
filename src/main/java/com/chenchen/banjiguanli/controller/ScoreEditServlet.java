@@ -49,6 +49,7 @@ public class ScoreEditServlet extends HttpServlet {
         try {
             BigDecimal score = new BigDecimal(req.getParameter("score"));
             scoreService.update(id, score, modifier);
+            req.getSession().setAttribute("flashSuccess", "成绩修改成功，已记录最后修改人：" + modifier);
             resp.sendRedirect(req.getContextPath() + "/score/list");
         } catch (IllegalArgumentException e) {
             req.setAttribute("error", e.getMessage());

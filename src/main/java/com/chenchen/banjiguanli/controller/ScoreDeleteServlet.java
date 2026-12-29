@@ -22,11 +22,10 @@ public class ScoreDeleteServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        HttpSession session = req.getSession();
-        User loginUser = (User) session.getAttribute("loginUser");
         int id = Integer.parseInt(req.getParameter("id"));
         try {
             scoreService.delete(id);
+            req.getSession().setAttribute("flashSuccess", "成绩记录已删除");
         } catch (Exception e) {
             throw new ServletException("删除成绩失败", e);
         }
