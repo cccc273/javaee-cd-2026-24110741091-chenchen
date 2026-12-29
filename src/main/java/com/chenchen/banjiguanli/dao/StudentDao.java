@@ -16,13 +16,33 @@ import java.util.List;
 public class StudentDao {
 
     public List<Student> findAll() throws SQLException {
-        String sql = "SELECT id, student_no, name, class_name, create_time FROM student ORDER BY id DESC";
+        String sql = "SELECT id, student_no, name, class_name, create_time FROM student ORDER BY id ASC";
         List<Student> list = new ArrayList<>();
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(mapRow(rs));
+            }
+        }
+        return list;
+    }
+
+    /** 按学号、姓名或班级模糊搜索，结果按 ID 从小到大排列。 */
+    public List<Student> search(String keyword) throws SQLException {
+        String sql = "SELECT id, student_no, name, class_name, create_time FROM student " +
+                "WHERE student_no LIKE ? OR name LIKE ? OR COALESCE(class_name, '') LIKE ? ORDER BY id ASC";
+        String like = "%" + keyword + "%";
+        List<Student> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, like);
+            ps.setString(2, like);
+            ps.setString(3, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
             }
         }
         return list;

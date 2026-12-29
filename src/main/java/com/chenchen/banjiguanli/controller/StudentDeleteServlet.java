@@ -26,6 +26,7 @@ public class StudentDeleteServlet extends HttpServlet {
         int id = Integer.parseInt(req.getParameter("id"));
         try {
             studentService.delete(id, scoreService);
+            req.getSession().setAttribute("flashSuccess", "学生已删除");
         } catch (IllegalArgumentException e) {
             req.getSession().setAttribute("flashError", e.getMessage());
         } catch (Exception e) {

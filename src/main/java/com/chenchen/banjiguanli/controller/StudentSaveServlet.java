@@ -33,6 +33,7 @@ public class StudentSaveServlet extends HttpServlet {
         s.setClassName(req.getParameter("className"));
         try {
             studentService.add(s);
+            req.getSession().setAttribute("flashSuccess", "学生“" + s.getName().trim() + "”新增成功");
             resp.sendRedirect(req.getContextPath() + "/student/list");
         } catch (IllegalArgumentException e) {
             req.setAttribute("error", e.getMessage());

@@ -18,6 +18,19 @@ public class ScoreService {
         return scoreDao.findAll();
     }
 
+    /** 有搜索词时按学号/姓名/课程模糊查询，否则返回全部成绩。 */
+    public List<Score> search(String keyword) throws SQLException {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return list();
+        }
+        return scoreDao.search(keyword.trim());
+    }
+
+    /** 返回已录入课程名列表，供录入表单的 datalist 联想使用。 */
+    public List<String> listCourseNames() throws SQLException {
+        return scoreDao.findDistinctCourseNames();
+    }
+
     public Score findById(int id) throws SQLException {
         return scoreDao.findById(id);
     }

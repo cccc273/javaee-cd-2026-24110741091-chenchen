@@ -45,6 +45,8 @@
 | AI-08 | 实验八 / 2026-12-02 | AI 使用复盘与总结 | 无新增代码变更，结论写入实验八报告 | 复盘归档 |
 | AI-09 | 课程设计仓库整理 / 2026-12-28 | 按四份课程设计文件核对要求，将旧 SDD 草稿按最终 JavaEE8 源码重写为需求/架构/数据库/接口/测试文档，补 README 与 AI 声明、整理仓库目录 | 用户明确仅完成前五步、不登录平台；纠正“先准备合规仓库文件再迁移”的顺序，要求文档以最终代码为准、答辩材料暂不做；AI 未修改业务代码，构建与静态核对结果如实记录 | 文档与仓库结构采纳；业务缺陷保持开放 |
 | AI-10 | 课程设计评语整改 / 2026-12-29 | 核对平台评语，删除重复需求副本，补一致性检查脚本、整改记录与提交规范，配置 Git LFS 管理 PDF 实验报告 | 用户要求解决全部评语问题；AI 逐条用最终代码/文件核实真伪，只对真实问题改动，未实施评语中与实际代码不符的“补字段/补健康接口/补外键”建议 | 核实报告 + 真实整改已提交；未误改业务代码 |
+| AI-11 | UI 与功能优化 / 2026-12-29 | 重做登录页、导航、卡片式表格/表单、教学概览仪表盘；新增搜索、行内直达录入并自动选中学生、课程联想、等级徽章、成功提示；列表改升序并去除 JSP 脚本片段 | 用户反馈界面简陋、ID 排列不符合直觉、给某学生加成绩操作不便；AI 在 JavaEE8 技术栈内完成代码与样式改造，实际部署后用 25 项 HTTP 自动化与浏览器逐页验证 | 初版已构建、部署、验证；交互细节由 AI-12 进一步优化 |
+| AI-12 | UI 细节与成绩录入交互二次优化 / 2026-12-29 | 修复登录页特性图标乱码；取消学生列表每行新增“录入成绩”按钮，改为点击姓名进入学生成绩档案页，在档案页查看该生成绩小计并内嵌添加新课程成绩表单 | 用户指出登录页图标乱码，并认为给单个学生加成绩不应在列表多塞一排按钮；AI 新增 StudentDetailServlet/student_detail.jsp、ScoreSaveServlet 支持 from=detail 回跳与回显，移除行内按钮并更新文档 | 已重新构建、部署、测试并提交推送 |
 
 ---
 
@@ -215,6 +217,50 @@
 - **验证**：`python scripts/check_repo_consistency.py` 全部检查 PASS；`git lfs ls-files` 列出 8 个 PDF；提交信息均为 `docs(...)`/`chore(lfs)` 等规范格式；远端最终核对见评语整改记录。
 - **证据**：`README.md`、`AI_LOG.md`、`架构与数据库文档.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes` 及其管理的 `docs/实验报告/*.pdf`；本次 `feature/review-fixes`、`feature/lfs-reports` 等相关提交（见 `git log`）。
 
+### AI-11　UI/UX 优化与教学管理功能增强
+
+- **日期**：2026-12-29
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **任务目标**：在不改变 JavaEE8（`javax.servlet.*`）+ Tomcat9 + JDK11 + JSP/JSTL + MySQL8 基线、不改动数据库表结构的前提下，解决用户反馈的界面简陋、ID 从下到上、给某学生添加课程成绩操作不便等问题，并增加实用教学管理功能，完成后重新部署并打开验证。
+- **提示要点（按本次实际会话归纳）**：用户指出“UI 界面很简陋，要优化并添加新功能；一般排 1、2、3 应从上到下，而界面里从下到上；想给某个同学添加一门课成绩这点也做得不好，不符合常理的也要优化；优化完成后部署成功打开给我看”。
+- **AI 产出摘要**：
+  - 重写 `src/main/webapp/css/style.css`：深色渐变导航、登录页左右分栏品牌展示、统计卡片、圆角卡片、现代化表格/表单/按钮/徽章/提示、空状态与移动端响应式断点；无外部 CDN 依赖；
+  - 重写 `login.jsp`、`nav.jsp`、`student_list.jsp`、`student_form.jsp`、`score_list.jsp`、`score_form.jsp`、`score_edit.jsp`；新增 `dashboard.jsp` 与公共提示片段 `messages.jsp`；
+  - 新增 `DashboardServlet`（`/dashboard`）：内存统计学生数、成绩数、课程数、平均分、及格率、最高/最低分、优良率、五档分数段分布、课程统计与最近 5 条成绩；
+  - `StudentDao.findAll`/`ScoreDao.findAll` 由 `ORDER BY id DESC` 改为 `ORDER BY ... ASC`，列表自上而下按 ID 1、2、3…排列；搜索查询同样升序；
+  - 新增 `StudentDao.search`、`ScoreDao.search`、`ScoreDao.findDistinctCourseNames` 及 Service 对应方法；学生/成绩列表支持关键字搜索与清除筛选；
+  - `StudentListServlet` / `ScoreListServlet` 传递 `keyword`；`ScoreSaveServlet` 支持 `/score/add?studentId=` 预选学生，回显已选学生、课程、分数，加载课程 datalist；学生列表每行新增“录入成绩”直达操作；
+  - `ScoreSaveServlet`、`ScoreEditServlet`、`ScoreDeleteServlet`、`StudentSaveServlet`、`StudentEditServlet`、`StudentDeleteServlet` 新增成功后一次性 `flashSuccess` 提示；成绩列表按分数显示优秀/良好/中等/及格/不及格徽章；
+  - 用 JSTL `<c:out>`、`fn:escapeXml` 与 `<c:remove>` 替换原学生列表的 1 处 `session.removeAttribute` 脚本片段，全部 JSP 不再包含 Java scriptlet；登录页不再预填默认密码。
+- **人工指示 / 验证**：
+  - `mvn -B -ntp clean package`：BUILD SUCCESS，24 个 Java 源文件编译通过，WAR 4,345,609 字节；
+  - 重新部署到 D 盘独立 Tomcat9.0.99（8080）+ 便携 MySQL8.0.29（3307，重新执行 `db/init.sql`）；
+  - 项目原 `scripts/verify_deploy.py` 三步全部 `[PASS]`；
+  - 编写并执行 25 项 HTTP 自动化检查，覆盖新版登录页、admin/teacher 登录、学生/成绩 ID 升序位置、搜索、学生行预选、课程 datalist、101/105 非法分数拒绝与回显、重复课程拒绝、新增成功提示、修改后修改人/分数更新、删除成功、删除有成绩学生保护、flash 只显示一次、空搜索结果，结果 **25/25 通过**；
+  - 测试新增的临时成绩验证后已删除并重新执行 `db/init.sql` 恢复 2 用户/3 学生/4 成绩演示基线；随后在 Edge 实际打开新版页面检查。
+- **处置**：采纳并已完成部署；后续课程设计要求下仍需补充自动化单元测试、边界与安全增强等已知开放项。
+- **证据**：`src/main/java/com/chenchen/banjiguanli/controller/DashboardServlet.java`、`ScoreSaveServlet.java`、`StudentListServlet.java`、`ScoreListServlet.java`、`dao/StudentDao.java`、`dao/ScoreDao.java`、`service/**`、`src/main/webapp/{css/style.css,login.jsp,nav.jsp,messages.jsp,dashboard.jsp,student_list.jsp,student_form.jsp,score_list.jsp,score_form.jsp,score_edit.jsp}`；部署目录 `D:\dsh-output\banjiguanli-deploy\tomcat9`；测试记录见 `docs/测试/测试报告.md` 的 v1.1 小节。
+
+### AI-12　登录图标乱码修复与学生成绩档案交互优化
+
+- **日期**：2026-12-29
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **用户反馈（提示要点归纳）**：登录页特性列表前的圆形图标出现乱码（截图为非 ASCII 字符 `✓` 被错误解码）；给某个学生添加一门新成绩应换一种更自然的优化方式，而不是在学生列表里重新单独弄一排按钮；优化完成后重新打开展示。
+- **原因定位与修改**：
+  - 登录页 `.feature-list li::before` 的 `content: "✓"` 直接写入了非 ASCII 字符，样式表在部分静态响应解码路径下显示为乱码。修复：`style.css` 首行加 `@charset "UTF-8"`，图标改为纯 ASCII CSS Unicode 转义 `content: "\2713"`，并将全部 JSP 的样式链接升级为 `style.css?v=2.1` 强制刷新缓存；
+  - 从学生列表每行移除“录入成绩”按钮，学生管理操作列恢复为更常规的“编辑 / 删除”；学生姓名改为可点击链接进入 `/student/detail?id=` 的成绩档案；
+  - 新增 `StudentDetailServlet`（`/student/detail`）与 `student_detail.jsp`：显示学生头像/姓名/学号/班级/建档时间，已录课程数、平均分、及格率，最高/最低分；下方展示该生已有成绩及等级徽章/修改人/更新时间/修改成绩入口；无成绩时显示引导空状态；
+  - 档案页右侧内嵌“为 [学生姓名] 添加新成绩”表单，包含隐藏的 `studentId` 与 `from=detail`，只需填写课程名（datalist 联想）与分数；`ScoreSaveServlet` 成功时重定向回该生 `/student/detail?id=…`，失败时通过 Session 保存 `flashError`、`inlineCourseName`、`inlineScore` 再回跳档案页，保留输入并在顶部提示错误；
+  - `ScoreSaveServlet` 成功提示、重复课程、分数 0～100、修改人逻辑保持不变；全局成绩管理页的“录入成绩”仍可用于不指定学生时先打开表单再下拉选择；
+  - 成绩列表中的学生姓名同样可点击进入该生成绩档案，实现从成绩记录反查学生档案。
+- **构建与验证**：
+  - `mvn -B -ntp clean package`：`BUILD SUCCESS`，Java 源文件由 24 增为 **25** 个（新增 StudentDetailServlet），WAR 重新生成；
+  - 重新部署到 D 盘独立 Tomcat9.0.99 + MySQL8.0.29，`/health` HTTP 200 `app=UP/db=UP`；
+  - 执行 v1.2 HTTP 自动化检查 **22/22 通过**（见测试报告 §8）：学生列表不再含每行录入按钮；点击姓名链接 `/student/detail?id=1`；档案页显示李明已有2条成绩、平均分90.3、及格率100.0%；从档案页为该生内嵌新增成功并统计更新；重复课程和非法分数错误回显、保留输入；教师修改人记录仍正确；删除测试记录后恢复演示基线；同时在最终构建上重跑 v1.1 的 25 项回归，**25/25 通过**；
+  - 浏览器实际打开检查：登录页乱码消失，显示规范对勾图标；学生列表仅编辑/删除，点击姓名进入新版成绩档案；教学概览与成绩管理新版样式正常。
+- **处置**：采纳；代码以 `feat(profile): 新增学生成绩档案并修复界面图标乱码` 提交，文档以 `docs(profile): 更新成绩档案交互说明与验证记录` 提交，沿用 `feature/student-profile → dev → main` 流程并推送 GitHub。
+- **证据**：`DashboardServlet.java`、`StudentDetailServlet.java`、`ScoreSaveServlet.java`、`StudentListServlet.java`、`ScoreListServlet.java`、`StudentDao.java`、`ScoreDao.java`、`StudentService.java`、`ScoreService.java`、`style.css`、`login.jsp`、`nav.jsp`、`messages.jsp`、`dashboard.jsp`、`student_list.jsp`、`student_detail.jsp`、`student_form.jsp`、`score_list.jsp`、`score_form.jsp`、`score_edit.jsp`、`README.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/测试报告.md`、`docs/测试/缺陷登记与回归记录.md`；本次 `feature/ui-ux`、`feature/student-profile` 相关提交（见 `git log`）。
+
 ---
 
 ## 4. 实验八：AI 使用复盘
@@ -287,6 +333,8 @@
 | AI-08 | 实验八报告 §3、§6 | `docs/实验报告/**`（八份 PDF） | `27ce3ed528`（最终提交） |
 | AI-09 | 2026-12-28 整理会话；四份课程设计文件；最终源码与构建实测 | `README.md`、`架构与数据库文档.md`、`AI_LOG.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`、`db/init.sql`、`.gitignore` | 本仓库课程设计文档系列提交（见 `git log`） |
 | AI-10 | 2026-12-29 平台评语与本次整改会话；远端 `main ae33e88` 文件/代码核实；Git LFS 迁移验证 | `README.md`、`AI_LOG.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes`、`docs/实验报告/*.pdf`（LFS） | 本次整改提交（见 `git log`） |
+| AI-11 | 2026-12-29 UI/UX 反馈与优化部署会话；Maven 构建与 25 项 HTTP 自动化检查 | `DashboardServlet.java`、`StudentDao.java`、`ScoreDao.java`、`StudentService.java`、`ScoreService.java`、相关 Servlet、`style.css`、全部 JSP、`README.md`、`docs/测试/测试报告.md` | 本仓库 `feature/ui-ux` 与合并到 `dev`/`main` 的提交（见 `git log`） |
+| AI-12 | 2026-12-29 用户二次 UI 反馈、构建与新功能验证会话；v1.2 HTTP 自动化检查 | `StudentDetailServlet.java`、`student_detail.jsp`、`student_list.jsp`、`score_list.jsp`、`ScoreSaveServlet.java`、`style.css`、`login.jsp`、`README.md`、`docs/测试/测试报告.md` | 本仓库 `feature/student-profile` 与合并到 `dev`/`main` 的提交（见 `git log`） |
 
 ---
 

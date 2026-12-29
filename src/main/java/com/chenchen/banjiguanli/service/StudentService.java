@@ -17,6 +17,14 @@ public class StudentService {
         return studentDao.findAll();
     }
 
+    /** 有搜索词时按学号/姓名/班级模糊查询，否则返回全部学生。 */
+    public List<Student> search(String keyword) throws SQLException {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return list();
+        }
+        return studentDao.search(keyword.trim());
+    }
+
     public void add(Student s) throws SQLException {
         if (s.getName() == null || s.getName().trim().isEmpty()) {
             throw new IllegalArgumentException("姓名不能为空");
