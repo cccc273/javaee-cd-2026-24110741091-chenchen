@@ -23,9 +23,15 @@ public class StudentListServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        String keyword = req.getParameter("keyword");
+        if (keyword == null) {
+            keyword = "";
+        }
+        keyword = keyword.trim();
         try {
-            List<Student> students = studentService.list();
+            List<Student> students = studentService.search(keyword);
             req.setAttribute("students", students);
+            req.setAttribute("keyword", keyword);
             req.getRequestDispatcher("/student_list.jsp").forward(req, resp);
         } catch (SQLException e) {
             throw new ServletException("查询学生列表失败", e);

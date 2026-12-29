@@ -45,6 +45,7 @@
 | AI-08 | 实验八 / 2026-12-02 | AI 使用复盘与总结 | 无新增代码变更，结论写入实验八报告 | 复盘归档 |
 | AI-09 | 课程设计仓库整理 / 2026-12-28 | 按四份课程设计文件核对要求，将旧 SDD 草稿按最终 JavaEE8 源码重写为需求/架构/数据库/接口/测试文档，补 README 与 AI 声明、整理仓库目录 | 用户明确仅完成前五步、不登录平台；纠正“先准备合规仓库文件再迁移”的顺序，要求文档以最终代码为准、答辩材料暂不做；AI 未修改业务代码，构建与静态核对结果如实记录 | 文档与仓库结构采纳；业务缺陷保持开放 |
 | AI-10 | 课程设计评语整改 / 2026-12-29 | 核对平台评语，删除重复需求副本，补一致性检查脚本、整改记录与提交规范，配置 Git LFS 管理 PDF 实验报告 | 用户要求解决全部评语问题；AI 逐条用最终代码/文件核实真伪，只对真实问题改动，未实施评语中与实际代码不符的“补字段/补健康接口/补外键”建议 | 核实报告 + 真实整改已提交；未误改业务代码 |
+| AI-11 | UI 与功能优化 / 2026-12-29 | 重做登录页、导航、卡片式表格/表单、教学概览仪表盘；新增搜索、行内直达录入并自动选中学生、课程联想、等级徽章、成功提示；列表改升序并去除 JSP 脚本片段 | 用户反馈界面简陋、ID 排列不符合直觉、给某学生加成绩操作不便；AI 在 JavaEE8 技术栈内完成代码与样式改造，实际部署后用 25 项 HTTP 自动化与浏览器逐页验证 | 已构建、部署、验证并提交推送 |
 
 ---
 
@@ -215,6 +216,30 @@
 - **验证**：`python scripts/check_repo_consistency.py` 全部检查 PASS；`git lfs ls-files` 列出 8 个 PDF；提交信息均为 `docs(...)`/`chore(lfs)` 等规范格式；远端最终核对见评语整改记录。
 - **证据**：`README.md`、`AI_LOG.md`、`架构与数据库文档.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes` 及其管理的 `docs/实验报告/*.pdf`；本次 `feature/review-fixes`、`feature/lfs-reports` 等相关提交（见 `git log`）。
 
+### AI-11　UI/UX 优化与教学管理功能增强
+
+- **日期**：2026-12-29
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **任务目标**：在不改变 JavaEE8（`javax.servlet.*`）+ Tomcat9 + JDK11 + JSP/JSTL + MySQL8 基线、不改动数据库表结构的前提下，解决用户反馈的界面简陋、ID 从下到上、给某学生添加课程成绩操作不便等问题，并增加实用教学管理功能，完成后重新部署并打开验证。
+- **提示要点（按本次实际会话归纳）**：用户指出“UI 界面很简陋，要优化并添加新功能；一般排 1、2、3 应从上到下，而界面里从下到上；想给某个同学添加一门课成绩这点也做得不好，不符合常理的也要优化；优化完成后部署成功打开给我看”。
+- **AI 产出摘要**：
+  - 重写 `src/main/webapp/css/style.css`：深色渐变导航、登录页左右分栏品牌展示、统计卡片、圆角卡片、现代化表格/表单/按钮/徽章/提示、空状态与移动端响应式断点；无外部 CDN 依赖；
+  - 重写 `login.jsp`、`nav.jsp`、`student_list.jsp`、`student_form.jsp`、`score_list.jsp`、`score_form.jsp`、`score_edit.jsp`；新增 `dashboard.jsp` 与公共提示片段 `messages.jsp`；
+  - 新增 `DashboardServlet`（`/dashboard`）：内存统计学生数、成绩数、课程数、平均分、及格率、最高/最低分、优良率、五档分数段分布、课程统计与最近 5 条成绩；
+  - `StudentDao.findAll`/`ScoreDao.findAll` 由 `ORDER BY id DESC` 改为 `ORDER BY ... ASC`，列表自上而下按 ID 1、2、3…排列；搜索查询同样升序；
+  - 新增 `StudentDao.search`、`ScoreDao.search`、`ScoreDao.findDistinctCourseNames` 及 Service 对应方法；学生/成绩列表支持关键字搜索与清除筛选；
+  - `StudentListServlet` / `ScoreListServlet` 传递 `keyword`；`ScoreSaveServlet` 支持 `/score/add?studentId=` 预选学生，回显已选学生、课程、分数，加载课程 datalist；学生列表每行新增“录入成绩”直达操作；
+  - `ScoreSaveServlet`、`ScoreEditServlet`、`ScoreDeleteServlet`、`StudentSaveServlet`、`StudentEditServlet`、`StudentDeleteServlet` 新增成功后一次性 `flashSuccess` 提示；成绩列表按分数显示优秀/良好/中等/及格/不及格徽章；
+  - 用 JSTL `<c:out>`、`fn:escapeXml` 与 `<c:remove>` 替换原学生列表的 1 处 `session.removeAttribute` 脚本片段，全部 JSP 不再包含 Java scriptlet；登录页不再预填默认密码。
+- **人工指示 / 验证**：
+  - `mvn -B -ntp clean package`：BUILD SUCCESS，24 个 Java 源文件编译通过，WAR 4,345,609 字节；
+  - 重新部署到 D 盘独立 Tomcat9.0.99（8080）+ 便携 MySQL8.0.29（3307，重新执行 `db/init.sql`）；
+  - 项目原 `scripts/verify_deploy.py` 三步全部 `[PASS]`；
+  - 编写并执行 25 项 HTTP 自动化检查，覆盖新版登录页、admin/teacher 登录、学生/成绩 ID 升序位置、搜索、学生行预选、课程 datalist、101/105 非法分数拒绝与回显、重复课程拒绝、新增成功提示、修改后修改人/分数更新、删除成功、删除有成绩学生保护、flash 只显示一次、空搜索结果，结果 **25/25 通过**；
+  - 测试新增的临时成绩验证后已删除并重新执行 `db/init.sql` 恢复 2 用户/3 学生/4 成绩演示基线；随后在 Edge 实际打开新版页面检查。
+- **处置**：采纳并已完成部署；后续课程设计要求下仍需补充自动化单元测试、边界与安全增强等已知开放项。
+- **证据**：`src/main/java/com/chenchen/banjiguanli/controller/DashboardServlet.java`、`ScoreSaveServlet.java`、`StudentListServlet.java`、`ScoreListServlet.java`、`dao/StudentDao.java`、`dao/ScoreDao.java`、`service/**`、`src/main/webapp/{css/style.css,login.jsp,nav.jsp,messages.jsp,dashboard.jsp,student_list.jsp,student_form.jsp,score_list.jsp,score_form.jsp,score_edit.jsp}`；部署目录 `D:\dsh-output\banjiguanli-deploy\tomcat9`；测试记录见 `docs/测试/测试报告.md` 的 v1.1 小节。
+
 ---
 
 ## 4. 实验八：AI 使用复盘
@@ -287,6 +312,7 @@
 | AI-08 | 实验八报告 §3、§6 | `docs/实验报告/**`（八份 PDF） | `27ce3ed528`（最终提交） |
 | AI-09 | 2026-12-28 整理会话；四份课程设计文件；最终源码与构建实测 | `README.md`、`架构与数据库文档.md`、`AI_LOG.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`、`db/init.sql`、`.gitignore` | 本仓库课程设计文档系列提交（见 `git log`） |
 | AI-10 | 2026-12-29 平台评语与本次整改会话；远端 `main ae33e88` 文件/代码核实；Git LFS 迁移验证 | `README.md`、`AI_LOG.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes`、`docs/实验报告/*.pdf`（LFS） | 本次整改提交（见 `git log`） |
+| AI-11 | 2026-12-29 UI/UX 反馈与优化部署会话；Maven 构建与 25 项 HTTP 自动化检查 | `DashboardServlet.java`、`StudentDao.java`、`ScoreDao.java`、`StudentService.java`、`ScoreService.java`、相关 Servlet、`style.css`、全部 JSP、`README.md`、`docs/测试/测试报告.md` | 本仓库 `feature/ui-ux` 与合并到 `dev`/`main` 的提交（见 `git log`） |
 
 ---
 

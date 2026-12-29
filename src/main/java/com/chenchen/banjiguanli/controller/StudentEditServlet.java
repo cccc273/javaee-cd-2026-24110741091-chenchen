@@ -48,6 +48,7 @@ public class StudentEditServlet extends HttpServlet {
         s.setClassName(req.getParameter("className"));
         try {
             studentService.update(s);
+            req.getSession().setAttribute("flashSuccess", "学生“" + s.getName().trim() + "”信息已更新");
             resp.sendRedirect(req.getContextPath() + "/student/list");
         } catch (IllegalArgumentException e) {
             req.setAttribute("error", e.getMessage());

@@ -26,11 +26,17 @@ public class ScoreListServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        String keyword = req.getParameter("keyword");
+        if (keyword == null) {
+            keyword = "";
+        }
+        keyword = keyword.trim();
         try {
-            List<Score> scores = scoreService.list();
+            List<Score> scores = scoreService.search(keyword);
             List<Student> students = studentService.list();
             req.setAttribute("scores", scores);
             req.setAttribute("students", students);
+            req.setAttribute("keyword", keyword);
             req.getRequestDispatcher("/score_list.jsp").forward(req, resp);
         } catch (SQLException e) {
             throw new ServletException("查询成绩列表失败", e);
