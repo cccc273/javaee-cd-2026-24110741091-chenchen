@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>登录 - 班级学生成绩管理</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.0">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.1">
 </head>
 <body class="login-body">
 <main class="login-shell">

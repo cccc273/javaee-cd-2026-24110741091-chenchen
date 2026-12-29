@@ -45,6 +45,7 @@ public class ScoreSaveServlet extends HttpServlet {
         String studentIdParam = req.getParameter("studentId");
         String courseNameParam = req.getParameter("courseName");
         String scoreParam = req.getParameter("score");
+        boolean fromDetail = "detail".equals(req.getParameter("from"));
 
         // 回显用户输入，出错时不需要重新填写整张表单
         req.setAttribute("formStudentId", studentIdParam);
@@ -59,11 +60,23 @@ public class ScoreSaveServlet extends HttpServlet {
             sc.setModifier(loginUser != null ? loginUser.getRealName() : "unknown");
             scoreService.add(sc);
             session.setAttribute("flashSuccess", "成绩录入成功：已为所选学生添加“" + sc.getCourseName().trim() + "”成绩");
-            resp.sendRedirect(req.getContextPath() + "/score/list");
+            if (fromDetail) {
+                resp.sendRedirect(req.getContextPath() + "/student/detail?id=" + sc.getStudentId());
+            } else {
+                resp.sendRedirect(req.getContextPath() + "/score/list");
+            }
         } catch (NumberFormatException e) {
-            showError(req, resp, "学生或分数格式不正确，请输入合法数字");
+            if (fromDetail) {
+                showDetailError(req, resp, "学生或分数格式不正确，请输入合法数字", studentIdParam, courseNameParam, scoreParam);
+            } else {
+                showError(req, resp, "学生或分数格式不正确，请输入合法数字");
+            }
         } catch (IllegalArgumentException e) {
-            showError(req, resp, e.getMessage());
+            if (fromDetail) {
+                showDetailError(req, resp, e.getMessage(), studentIdParam, courseNameParam, scoreParam);
+            } else {
+                showError(req, resp, e.getMessage());
+            }
         } catch (Exception e) {
             throw new ServletException("成绩录入失败", e);
         }
@@ -73,6 +86,23 @@ public class ScoreSaveServlet extends HttpServlet {
             throws ServletException, IOException {
         req.setAttribute("error", msg);
         loadForm(req, resp);
+    }
+
+    /** 学生成绩档案页的内嵌表单出错：保存一次性提示与输入，重定向回该生档案。 */
+    private void showDetailError(HttpServletRequest req, HttpServletResponse resp, String msg,
+                                 String studentId, String courseName, String score) throws IOException {
+        HttpSession session = req.getSession();
+        session.setAttribute("flashError", msg);
+        session.setAttribute("inlineCourseName", courseName == null ? "" : courseName);
+        session.setAttribute("inlineScore", score == null ? "" : score);
+        int id;
+        try {
+            id = Integer.parseInt(studentId);
+        } catch (Exception e) {
+            resp.sendRedirect(req.getContextPath() + "/student/list");
+            return;
+        }
+        resp.sendRedirect(req.getContextPath() + "/student/detail?id=" + id);
     }
 
     private void loadForm(HttpServletRequest req, HttpServletResponse resp)

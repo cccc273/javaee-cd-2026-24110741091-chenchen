@@ -7,7 +7,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${editMode ? '编辑学生' : '新增学生'} - 班级学生成绩管理</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.0">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2.1">
 </head>
 <body>
 <%@ include file="nav.jsp" %>
