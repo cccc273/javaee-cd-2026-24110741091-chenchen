@@ -44,6 +44,7 @@
 | AI-07 | 实验七 / 2026-11-20 | 生成 docker-compose 健康检查与依赖片段 | 采纳 `mysqladmin ping` 健康检查与 Compose v2 `service_healthy` 写法 | 采纳 |
 | AI-08 | 实验八 / 2026-12-02 | AI 使用复盘与总结 | 无新增代码变更，结论写入实验八报告 | 复盘归档 |
 | AI-09 | 课程设计仓库整理 / 2026-12-28 | 按四份课程设计文件核对要求，将旧 SDD 草稿按最终 JavaEE8 源码重写为需求/架构/数据库/接口/测试文档，补 README 与 AI 声明、整理仓库目录 | 用户明确仅完成前五步、不登录平台；纠正“先准备合规仓库文件再迁移”的顺序，要求文档以最终代码为准、答辩材料暂不做；AI 未修改业务代码，构建与静态核对结果如实记录 | 文档与仓库结构采纳；业务缺陷保持开放 |
+| AI-10 | 课程设计评语整改 / 2026-12-29 | 核对平台评语，删除重复需求副本，补一致性检查脚本、整改记录与提交规范，配置 Git LFS 管理 PDF 实验报告 | 用户要求解决全部评语问题；AI 逐条用最终代码/文件核实真伪，只对真实问题改动，未实施评语中与实际代码不符的“补字段/补健康接口/补外键”建议 | 核实报告 + 真实整改已提交；未误改业务代码 |
 
 ---
 
@@ -171,7 +172,7 @@
   5. 用户明确要求不执行课程平台登录、令牌填写、版本更新提醒等第 6、7 步。
 - **AI 产出摘要**：
   - 核对四份课程文件与老师通知的冲突：仓库命名按最新通知 `javaee-cd-年份-学号-姓名拼音`，年份 2026；正式结构要求 `docs/需求`、`docs/设计`、`docs/测试`、`db/`、根目录 `README.md`、`AI_LOG.md` 等；
-  - 按最终 JavaEE8 源码重写 `需求文档.md`（背景边界、角色、用例图/描述、FR/BR/NFR、AC-01～AC-22），移除旧 SDD 中未实现的 Spring Boot/统计/班级学期等功能；
+  - 按最终 JavaEE8 源码重写需求规格说明书（背景边界、角色、用例图/描述、FR/BR/NFR、AC-01～AC-22），移除旧 SDD 中未实现的 Spring Boot/统计/班级学期等功能；初稿曾同时在根目录与 `docs/需求/` 保存相同副本，2026-12-29 评语整改后已删除根目录副本，统一保留 `docs/需求/需求规格说明书.md`；
   - 按真实代码重写 `架构与数据库文档.md`：技术选型与 ADR、总体分层/模块/部署图、登录/CRUD/删除保护调用链、MySQL 三表 ER/字段/约束/索引、表单接口清单、安全设计、已知限制与追踪；
   - 生成 `docs/需求/需求规格说明书.md`、`docs/设计/{架构设计说明书,数据库设计说明书,接口清单}.md`，与根目录综合文档同源，防止多版本口径不一致；
   - 更新 `README.md`：补课程设计基本信息、题目编号 `J.4A`、文档导航、AI 工具使用声明、分层项目结构、数据库初始化、运行/部署步骤、历史验证与已知限制；
@@ -184,9 +185,35 @@
   - 本轮 AI 未改动业务 Java/JSP 逻辑（保留原最终实现以便与实验报告/历史验证一致），只迁移数据库脚本目录、更新文档与忽略规则；已知安全/测试缺陷不由 AI 擅自宣称修复，保持开放登记；
   - **待本人复核**：生成文档中的需求表述、测试用例状态、安全自查与答辩口径需由本人阅读核对并在后续迭代/答辩前内化；AI 输出作为经用户指示采纳的整理稿纳入仓库，不冒充学生本人逐字撰写。
 - **处置 / 验证**：**文档与仓库结构采纳**；构建与静态核对通过；功能性/部署运行动态回归本轮未执行（历史留档另行说明）。文档正文引用的原始实验报告、提交记录与代码均可追溯。
-- **证据**：根目录 `README.md`、`需求文档.md`、`架构与数据库文档.md`、`AI_LOG.md`、`.gitignore`、`db/init.sql`、`Dockerfile`、`docker-compose.yml`、`DEPLOY.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`；本仓库课程设计文档系列提交（`docs(...)`/`refactor(db)`/`chore(git)` 等，见 `git log`）。
+- **证据**：根目录 `README.md`、`架构与数据库文档.md`、`AI_LOG.md`、`.gitignore`、`db/init.sql`、`Dockerfile`、`docker-compose.yml`、`DEPLOY.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`；本仓库课程设计文档系列提交（`docs(...)`/`refactor(db)`/`chore(git)` 等，见 `git log`）。
 
 > **后续补充（2026-12-28）**：用户/学生本人确认抽题编号为 `J.4A`，已补入 `README.md` 基本信息并更新测试整理记录中的待补录说明；不属于 AI 生成的编号，不虚构来源。
+
+### AI-10　课程设计评语整改：一致性核实、去重与 Git LFS
+
+- **日期**：2026-12-29
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **任务目标**：逐条核实课程平台提出的“文档与代码一致性、架构设计、数据库、提交规范”问题，解决真实存在的问题并给出可复验证据。
+- **提示要点（按本次实际会话归纳）**：
+  1. 用户粘贴评语，声称 `DEPLOY.md` 与 `docs/测试/测试用例集.md`、`缺陷登记与回归记录.md` 缺失，要求补充或移除无效链接；
+  2. 评语指出 `需求文档.md` 与 `docs/需求/需求规格说明书.md` 完全重复，要求保留 `docs` 规范版本、移除根目录冗余；
+  3. 评语质疑 DBUtil 配置外置、`/health` 接口、`last_modified_by` 字段、`student_id` 外键与文档不符；
+  4. 评语指出存在 `aa`、`fix` 等过短提交信息，并建议将实验报告 PDF 交由 Git LFS 管理；用户要求解决上述问题。
+- **核实结论（基于远端 `main` 提交 `ae33e88` 与全部远端分支）**：
+  - `DEPLOY.md`（9505 字节）、`docs/测试/测试用例集.md`（16100 字节）、`docs/测试/缺陷登记与回归记录.md`（11122 字节）均已在远端 `main` 存在，README 相对链接可解析，评语中的“未找到”未复现；新增自动一致性检查脚本防止回归；
+  - `DBUtil.java` 确实调用 `getResourceAsStream("db.properties")` 并支持 `System.getProperty` / `System.getenv` 覆盖，`src/main/resources/db.properties` 存在，配置外置为真实实现；
+  - `HealthServlet.java` 含 `@WebServlet("/health")`，`LoginFilter` 放行 `/health`，实现存在；
+  - `db/init.sql` 的 `score` 表实际字段为 `modifier`，全部文档/代码均无 `last_modified_by`；`FOREIGN KEY (student_id) REFERENCES student(id)` 与唯一键 `uk_student_course` 均已存在；
+  - 当前所有远端分支的提交历史中未发现标题为 `aa` 或 `fix` 的提交；旧 `legacy/spring-boot-main`、旧 `javaee8` 等已合并/过时远端分支在本次清理，后续按 Conventional Commits 执行；
+  - PDF 属实为直接入库的二进制文件（8 份合计 3,961,631 字节），需要迁移到 Git LFS。
+- **AI 产出与人工处置**：
+  - 删除根目录重复 `需求文档.md`，唯一规范版本为 `docs/需求/需求规格说明书.md`；同步更新 README、AI_LOG、架构文档、测试用例集、缺陷登记中的引用；
+  - 新增 `scripts/check_repo_consistency.py`：自动检查必需文件、README 本地链接、重复文件、DBUtil 配置读取、`/health` 实现、`modifier` 字段与 `FOREIGN KEY`；输出 PASS/FAIL；
+  - 新增 `docs/评审整改记录.md` 与 `CONTRIBUTING.md`（分支模型、提交格式、检查命令）；
+  - 对数据库字段/外键与架构实现未做无依据改动：实际代码已符合文档，保留 `modifier` 并在数据库设计文档增加命名对照说明，避免为迎合错误评语而破坏既有接口；
+  - 使用 `git lfs install --local`、`git lfs track "*.pdf"` 生成 `.gitattributes`，并通过 `git add --renormalize -A` 将 8 份实验报告转换为 LFS 指针提交；历史旧提交为保持哈希可追溯不做重写，`main` 最新树由 LFS 管理 PDF。
+- **验证**：`python scripts/check_repo_consistency.py` 全部检查 PASS；`git lfs ls-files` 列出 8 个 PDF；提交信息均为 `docs(...)`/`chore(lfs)` 等规范格式；远端最终核对见评语整改记录。
+- **证据**：`README.md`、`AI_LOG.md`、`架构与数据库文档.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes` 及其管理的 `docs/实验报告/*.pdf`；本次 `feature/review-fixes`、`feature/lfs-reports` 等相关提交（见 `git log`）。
 
 ---
 
@@ -258,8 +285,9 @@
 | AI-06 | 实验六报告 §8 | 仅报告留档，无 banjiguanli 代码变更 | — |
 | AI-07 | 实验七报告 §5 | `docker-compose.yml`、`HealthServlet.java`、`scripts/verify_deploy.py` | `57d4b84c77`、`a2948d1533`、`f2b4edc2f7` |
 | AI-08 | 实验八报告 §3、§6 | `docs/实验报告/**`（八份 PDF） | `27ce3ed528`（最终提交） |
-| AI-09 | 2026-12-28 整理会话；四份课程设计文件；最终源码与构建实测 | `README.md`、`需求文档.md`、`架构与数据库文档.md`、`AI_LOG.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`、`db/init.sql`、`.gitignore` | 本仓库课程设计文档系列提交（见 `git log`） |
+| AI-09 | 2026-12-28 整理会话；四份课程设计文件；最终源码与构建实测 | `README.md`、`架构与数据库文档.md`、`AI_LOG.md`、`docs/需求/**`、`docs/设计/**`、`docs/测试/**`、`db/init.sql`、`.gitignore` | 本仓库课程设计文档系列提交（见 `git log`） |
+| AI-10 | 2026-12-29 平台评语与本次整改会话；远端 `main ae33e88` 文件/代码核实；Git LFS 迁移验证 | `README.md`、`AI_LOG.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/**`、`docs/评审整改记录.md`、`CONTRIBUTING.md`、`scripts/check_repo_consistency.py`、`.gitattributes`、`docs/实验报告/*.pdf`（LFS） | 本次整改提交（见 `git log`） |
 
 ---
 
-**日志结论**：AI 在模板化代码生成、SQL/依赖草稿、部署辅助、报错解释以及课程设计文档整理与核对上提高了效率；实验阶段的版本基线、业务规则边界、安全配置和分层结构输出经过人工审查、修改或拒绝，并通过构建、部署和仓库留档验证；AI-09 的课程设计文档按最终代码与课程文件重写，已实际执行构建与静态核对，运行回归与业务安全缺陷如实登记为后续迭代任务，所有 AI 辅助内容均已在 README 与日志中声明。
+**日志结论**：AI 在模板化代码生成、SQL/依赖草稿、部署辅助、报错解释以及课程设计文档整理与核对上提高了效率；实验阶段的版本基线、业务规则边界、安全配置和分层结构输出经过人工审查、修改或拒绝，并通过构建、部署和仓库留档验证；AI-09 的课程设计文档按最终代码与课程文件重写，已实际执行构建与静态核对；AI-10 对平台评语逐条核实，只修复真实问题，对误报用文件/代码证据说明并加入自动一致性检查与 Git LFS 管理；运行回归与业务安全缺陷如实登记为后续迭代任务，所有 AI 辅助内容均已在 README 与日志中声明。

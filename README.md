@@ -18,11 +18,10 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [需求文档.md](./需求文档.md) | 需求规格说明书：背景与边界、角色、用例图/用例描述、FR/BR/NFR、验收标准 AC-01～AC-22 |
 | [架构与数据库文档.md](./架构与数据库文档.md) | 架构设计、ADR、分层/模块/部署图、ER 与三表设计、接口、安全与已知限制 |
 | [AI_LOG.md](./AI_LOG.md) | AI 工具、用途、提示要点、产出摘要、采纳/修改/拒绝及验证记录 |
 | [DEPLOY.md](./DEPLOY.md) | 手工部署与 Docker 部署步骤、验收命令、故障排查 |
-| [docs/需求/需求规格说明书.md](./docs/需求/需求规格说明书.md) | 需求规格说明书正式归档目录版本 |
+| [docs/需求/需求规格说明书.md](./docs/需求/需求规格说明书.md) | 需求规格说明书唯一规范版本：背景与边界、角色、用例图/用例描述、FR/BR/NFR、验收标准 AC-01～AC-22 |
 | [docs/设计/架构设计说明书.md](./docs/设计/架构设计说明书.md) | 架构设计单册（分层、模块、部署、ADR） |
 | [docs/设计/数据库设计说明书.md](./docs/设计/数据库设计说明书.md) | 数据库设计单册（ER、字段、约束索引、查询路径） |
 | [docs/设计/接口清单.md](./docs/设计/接口清单.md) | HTTP 页面路由与表单接口清单 |
@@ -30,6 +29,8 @@
 | [docs/测试/测试报告.md](./docs/测试/测试报告.md) | 已有验证记录、本轮构建/静态核对与未覆盖范围 |
 | [docs/测试/缺陷登记与回归记录.md](./docs/测试/缺陷登记与回归记录.md) | 已知缺陷、严重级别、处置与回归状态 |
 | [docs/测试/安全自查表.md](./docs/测试/安全自查表.md) | SQL注入、认证授权、密码存储、CSRF/XSS、敏感配置自查 |
+| [docs/评审整改记录.md](./docs/评审整改记录.md) | 逐条记录评审意见的核实证据、整改内容与验证结果 |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | 分支模型、Conventional Commits 提交规范与文档/代码一致性检查 |
 
 ## AI 工具使用声明
 
@@ -39,6 +40,7 @@
 | --- | --- | --- | --- |
 | 实验四至实验八（原选题过程） | Trae CN 3.4.25（内置 DeepSeek 模型） | 代码生成草稿与审查、报错解释、SQL/JSP 片段、部署建议与排障；具体采纳、修改、拒绝见记录 | `AI_LOG.md` AI-01～AI-08 与 `docs/实验报告/` |
 | 2026-12-28 课程设计仓库整理 | DeepSeek Harness（deepseek-flash 模型） | 按四份课程设计文件核对要求；将旧 SDD 草稿按最终 JavaEE8 实现重写为需求/架构/数据库/接口/测试文档；整理目录与 README | `AI_LOG.md` AI-09 |
+| 2026-12-29 评语整改 | DeepSeek Harness（deepseek-flash 模型） | 逐条核实评语；删除重复需求副本；补充一致性自动检查脚本、整改记录与提交规范；配置 Git LFS 管理 PDF 报告 | `AI_LOG.md` AI-10、`docs/评审整改记录.md` |
 
 AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与评分口径的内容均依据最终源码、`db/init.sql`、实验报告和课程文件核对；未实现的功能不写入需求，不把旧 Spring Boot 草稿当作最终实现。具体提示要点、产出摘要、人工指示/修正与未采纳建议见 [AI_LOG.md](./AI_LOG.md)。
 
@@ -78,9 +80,10 @@ AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与�
 javaee-cd-2026-24110741091-chenchen/
 ├── README.md
 ├── AI_LOG.md
-├── 需求文档.md
 ├── 架构与数据库文档.md
 ├── DEPLOY.md
+├── CONTRIBUTING.md
+├── .gitattributes                # PDF 由 Git LFS 管理
 ├── docker-compose.yml
 ├── Dockerfile
 ├── pom.xml
@@ -90,9 +93,11 @@ javaee-cd-2026-24110741091-chenchen/
 │   ├── 需求/需求规格说明书.md
 │   ├── 设计/{架构设计说明书,数据库设计说明书,接口清单}.md
 │   ├── 测试/{测试用例集,测试报告,缺陷登记与回归记录,安全自查表}.md
-│   └── 实验报告/                  # 实验一～八过程报告 PDF
+│   ├── 评审整改记录.md            # 评语逐条回应、核实证据与回归结果
+│   └── 实验报告/                  # 实验一～八过程报告 PDF（Git LFS 指针）
 ├── scripts/
-│   └── verify_deploy.py          # 探活、登录、学生列表三步验证
+│   ├── verify_deploy.py          # 探活、登录、学生列表三步验证
+│   └── check_repo_consistency.py # 文档链接、配置外置、/health、数据库字段与外键一致性检查
 └── src/main/
     ├── java/com/chenchen/banjiguanli/
     │   ├── controller/           # 11 个 Servlet：登录/注销/学生CRUD/成绩CRUD/健康检查
