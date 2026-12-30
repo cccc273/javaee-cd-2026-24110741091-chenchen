@@ -27,18 +27,19 @@ def read(rel: str) -> str:
 # 1. 必需文件与规范目录
 required = [
     "README.md", "DEPLOY.md", "AI_LOG.md", "架构与数据库文档.md", "CONTRIBUTING.md",
-    "pom.xml", "db/init.sql", ".gitattributes",
+    "pom.xml", "Dockerfile", "docker-compose.yml", "db/init.sql", ".gitattributes",
     "src/main/resources/db.properties",
     "src/main/java/com/chenchen/banjiguanli/util/DBUtil.java",
     "src/main/java/com/chenchen/banjiguanli/controller/HealthServlet.java",
     "src/main/java/com/chenchen/banjiguanli/filter/LoginFilter.java",
     "src/main/java/com/chenchen/banjiguanli/service/ScoreService.java",
+    "src/main/java/com/chenchen/banjiguanli/exception/ServiceException.java",
     "docs/需求/需求规格说明书.md",
     "docs/设计/架构设计说明书.md", "docs/设计/数据库设计说明书.md", "docs/设计/接口清单.md",
     "docs/测试/测试用例集.md", "docs/测试/测试报告.md",
     "docs/测试/缺陷登记与回归记录.md", "docs/测试/安全自查表.md",
     "docs/评审整改记录.md",
-    "scripts/verify_deploy.py",
+    "scripts/verify_deploy.py", "scripts/verify_core_rules.py",
 ]
 missing = [rel for rel in required if not (ROOT / rel).is_file()]
 check(not missing, "必需文件存在" + (f"；缺失={missing}" if missing else f"（{len(required)} 项）"))
@@ -96,7 +97,8 @@ check(bool(re.search(r"CREATE\s+TABLE\s+score\s*\(", sql, re.I)), "db/init.sql �
 check(bool(re.search(r"\bmodifier\s+VARCHAR\s*\(\s*50\s*\)", sql, re.I)), "score 表含最后修改人字段 modifier VARCHAR(50)")
 check("last_modified_by" not in sql, "db/init.sql 不存在与 modifier 重复的 last_modified_by 字段")
 check(bool(re.search(r"UNIQUE\s+KEY\s+uk_student_course\s*\(\s*student_id\s*,\s*course_name\s*\)", sql, re.I)), "score 表含唯一键 uk_student_course(student_id, course_name)")
-check(bool(re.search(r"FOREIGN\s+KEY\s*\(\s*student_id\s*\)\s+REFERENCES\s+student\s*\(\s*id\s*\)", sql, re.I)), "score 表含外键 FOREIGN KEY(student_id) REFERENCES student(id)")
+check(bool(re.search(r"FOREIGN\s+KEY\s*\(\s*student_id\s*\)\s+REFERENCES\s+student\s*\(\s*id\s*\)\s+ON\s+DELETE\s+RESTRICT", sql, re.I)),
+      "score 表含外键 FOREIGN KEY(student_id) REFERENCES student(id) ON DELETE RESTRICT")
 
 java_files = list((ROOT / "src/main/java").rglob("*.java"))
 java_last_modify = [p.name for p in java_files if "last_modified_by" in p.read_text(encoding="utf-8", errors="ignore")]
@@ -107,7 +109,8 @@ req = read("docs/需求/需求规格说明书.md")
 db_doc = read("docs/设计/数据库设计说明书.md")
 arch_doc = read("docs/设计/架构设计说明书.md")
 check("modifier" in req and "最后修改人" in req, "需求规格说明书使用实际字段 modifier 描述最后修改人")
-check("modifier" in db_doc and "fk_score_student" in db_doc and "REFERENCES" in db_doc, "数据库设计说明书包含 modifier 与 fk_score_student 外键")
+check("modifier" in db_doc and "fk_score_student" in db_doc and "REFERENCES" in db_doc and "ON DELETE RESTRICT" in db_doc,
+      "数据库设计说明书包含 modifier 与 fk_score_student 外键及 ON DELETE RESTRICT")
 check("DBUtil" in arch_doc and "db.properties" in arch_doc and "系统属性" in arch_doc, "架构设计说明书描述 DBUtil/db.properties/配置覆盖")
 check("HealthServlet" in arch_doc and "/health" in arch_doc, "架构设计说明书描述 HealthServlet 与 /health")
 check("DEPLOY.md" in readme and (ROOT / "DEPLOY.md").is_file(), "README 引用的 DEPLOY.md 真实存在")
@@ -120,6 +123,28 @@ gitattributes = read(".gitattributes")
 check("*.pdf filter=lfs diff=lfs merge=lfs -text" in gitattributes, ".gitattributes 配置 *.pdf 由 Git LFS 管理")
 review = read("docs/评审整改记录.md")
 check("J.4A" in readme and "J.4A" in review, "README 与评语整改记录包含已确认的抽题编号 J.4A")
+
+# 10. Service 异常转换与部署/验证材料
+service_exception = read("src/main/java/com/chenchen/banjiguanli/exception/ServiceException.java")
+check("class ServiceException extends RuntimeException" in service_exception,
+      "ServiceException 为运行时业务异常")
+service_files = sorted((ROOT / "src/main/java/com/chenchen/banjiguanli/service").glob("*.java"))
+service_texts = {p.name: p.read_text(encoding="utf-8") for p in service_files}
+bad_throws = [name for name, text in service_texts.items() if re.search(r"throws\s+SQLException", text)]
+check(not bad_throws, "Service 层方法不再向上层声明 SQLException" + (f"；发现={bad_throws}" if bad_throws else ""))
+bad_wrap = [name for name, text in service_texts.items()
+            if "catch (SQLException" not in text or "new ServiceException" not in text]
+check(not bad_wrap, "Service 层捕获 SQLException 并转换为 ServiceException" + (f"；发现={bad_wrap}" if bad_wrap else ""))
+controller_files = sorted((ROOT / "src/main/java/com/chenchen/banjiguanli/controller").glob("*.java"))
+bad_controllers = [p.name for p in controller_files
+                   if "java.sql.SQLException" in p.read_text(encoding="utf-8") or "throws SQLException" in p.read_text(encoding="utf-8")]
+check(not bad_controllers, "Controller 不直接依赖 SQLException" + (f"；发现={bad_controllers}" if bad_controllers else ""))
+check("catch (ServiceException" in read("src/main/java/com/chenchen/banjiguanli/controller/ScoreSaveServlet.java"),
+      "Controller 捕获 ServiceException 且不向用户传递 SQL 细节")
+check("FROM tomcat:9" in read("Dockerfile") and "mysql:8.0" in read("docker-compose.yml"),
+      "Dockerfile/docker-compose.yml 保持 Tomcat9 + MySQL8 基线")
+check("verify_core_rules.py" in readme and "verify_core_rules.py" in read("DEPLOY.md"),
+      "README 与 DEPLOY 引用核心业务规则验证脚本")
 
 # 输出
 passed = sum(1 for ok, _ in results if ok)
