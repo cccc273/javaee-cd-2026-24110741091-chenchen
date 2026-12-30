@@ -27,7 +27,8 @@ def read(rel: str) -> str:
 # 1. 必需文件与规范目录
 required = [
     "README.md", "DEPLOY.md", "AI_LOG.md", "架构与数据库文档.md", "CONTRIBUTING.md",
-    "pom.xml", "Dockerfile", "docker-compose.yml", "db/init.sql", ".gitattributes",
+    "pom.xml", "Dockerfile", "docker-compose.yml", ".dockerignore",
+    ".github/workflows/docker-compose-smoke.yml", "db/init.sql", ".gitattributes",
     "src/main/resources/db.properties",
     "src/main/java/com/chenchen/banjiguanli/util/DBUtil.java",
     "src/main/java/com/chenchen/banjiguanli/controller/HealthServlet.java",
@@ -145,6 +146,26 @@ check("FROM tomcat:9" in read("Dockerfile") and "mysql:8.0" in read("docker-comp
       "Dockerfile/docker-compose.yml 保持 Tomcat9 + MySQL8 基线")
 check("verify_core_rules.py" in readme and "verify_core_rules.py" in read("DEPLOY.md"),
       "README 与 DEPLOY 引用核心业务规则验证脚本")
+
+# 11. Docker 多阶段构建、Compose 实测工作流与容器初始化字符集
+dockerfile = read("Dockerfile")
+compose = read("docker-compose.yml")
+workflow = read(".github/workflows/docker-compose-smoke.yml")
+check("FROM maven:3.9.9-eclipse-temurin-11 AS build" in dockerfile
+      and "FROM tomcat:9.0.99-jdk11-temurin" in dockerfile
+      and "COPY --from=build /build/target/banjiguanli.war" in dockerfile,
+      "Dockerfile 为 Maven 构建 + Tomcat 9.0.99 运行的多阶段构建")
+check("build:" in compose and "service_healthy" in compose and "DB_URL" in compose and "mysql-data" in compose,
+      "Compose 定义应用构建、MySQL 健康依赖、数据库连接环境变量与持久化卷")
+check("docker compose config --quiet" in workflow
+      and "docker compose up -d --build" in workflow
+      and "verify_core_rules.py" in workflow
+      and "docker compose down -v" in workflow,
+      "GitHub Actions 真实构建/启动/部署验证/核心规则回归/清理 Compose 环境")
+check(re.search(r"^\s*SET\s+NAMES\s+utf8mb4\s*;", sql, re.I | re.M) is not None,
+      "db/init.sql 显式 SET NAMES utf8mb4，保证容器首次初始化中文不乱码")
+check((ROOT / ".dockerignore").is_file() and "target" in read(".dockerignore"),
+      ".dockerignore 存在且排除 target 等宿主构建产物")
 
 # 输出
 passed = sum(1 for ok, _ in results if ok)
