@@ -1,6 +1,7 @@
 package com.chenchen.banjiguanli.controller;
 
 import com.chenchen.banjiguanli.entity.Student;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.StudentService;
 
 import javax.servlet.ServletException;
@@ -39,8 +40,11 @@ public class StudentSaveServlet extends HttpServlet {
             req.setAttribute("error", e.getMessage());
             req.setAttribute("student", s);
             req.getRequestDispatcher("/student_form.jsp").forward(req, resp);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         } catch (Exception e) {
-            throw new ServletException("新增学生失败", e);
+            log("新增学生失败", e);
+            throw new ServletException("新增学生失败，请稍后重试");
         }
     }
 }

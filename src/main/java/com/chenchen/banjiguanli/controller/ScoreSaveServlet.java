@@ -3,6 +3,7 @@ package com.chenchen.banjiguanli.controller;
 import com.chenchen.banjiguanli.entity.Score;
 import com.chenchen.banjiguanli.entity.Student;
 import com.chenchen.banjiguanli.entity.User;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.ScoreService;
 import com.chenchen.banjiguanli.service.StudentService;
 
@@ -14,7 +15,6 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -58,6 +58,9 @@ public class ScoreSaveServlet extends HttpServlet {
             sc.setCourseName(courseNameParam);
             sc.setScore(new BigDecimal(scoreParam));
             sc.setModifier(loginUser != null ? loginUser.getRealName() : "unknown");
+            if (studentService.findById(sc.getStudentId()) == null) {
+                throw new IllegalArgumentException("所选学生不存在或已被删除");
+            }
             scoreService.add(sc);
             session.setAttribute("flashSuccess", "成绩录入成功：已为所选学生添加“" + sc.getCourseName().trim() + "”成绩");
             if (fromDetail) {
@@ -77,8 +80,11 @@ public class ScoreSaveServlet extends HttpServlet {
             } else {
                 showError(req, resp, e.getMessage());
             }
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         } catch (Exception e) {
-            throw new ServletException("成绩录入失败", e);
+            log("成绩录入失败", e);
+            throw new ServletException("成绩录入失败，请稍后重试");
         }
     }
 
@@ -112,8 +118,8 @@ public class ScoreSaveServlet extends HttpServlet {
             req.setAttribute("students", students);
             req.setAttribute("courseNames", scoreService.listCourseNames());
             req.getRequestDispatcher("/score_form.jsp").forward(req, resp);
-        } catch (SQLException e) {
-            throw new ServletException("查询表单数据失败", e);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         }
     }
 }

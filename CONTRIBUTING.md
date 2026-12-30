@@ -42,10 +42,13 @@
 python scripts/check_repo_consistency.py
 mvn -B -ntp clean package
 python scripts/verify_deploy.py <已部署应用地址>
+# 已部署且数据库为 db/init.sql 干净基线时执行；脚本会清理自己的临时数据
+python scripts/verify_core_rules.py <已部署应用地址>
 ```
 
 - 文档链接必须指向真实存在的文件；
 - 配置外置、`/health`、数据库字段与外键等文档承诺必须有代码/脚本证据；
+- 本轮提交标题必须符合 Conventional Commits；不重写已发布历史来“美化”旧提交，保留哈希可追溯；
 - 不再保留内容完全相同的重复文档副本，唯一规范版本见 `docs/需求/需求规格说明书.md`；
 - PDF 等二进制文档由 Git LFS 管理，提交前确认 `git lfs ls-files` 包含预期文件。
 

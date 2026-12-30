@@ -2,6 +2,7 @@ package com.chenchen.banjiguanli.controller;
 
 import com.chenchen.banjiguanli.entity.Score;
 import com.chenchen.banjiguanli.entity.User;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.ScoreService;
 
 import javax.servlet.ServletException;
@@ -12,7 +13,6 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 
 /**
  * 成绩修改：GET 展示编辑表单，POST 保存并记录当前登录人作为修改人。
@@ -34,8 +34,8 @@ public class ScoreEditServlet extends HttpServlet {
             }
             req.setAttribute("score", score);
             req.getRequestDispatcher("/score_edit.jsp").forward(req, resp);
-        } catch (SQLException e) {
-            throw new ServletException("查询成绩失败", e);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         }
     }
 
@@ -55,12 +55,15 @@ public class ScoreEditServlet extends HttpServlet {
             req.setAttribute("error", e.getMessage());
             try {
                 req.setAttribute("score", scoreService.findById(id));
-            } catch (SQLException ex) {
-                throw new ServletException("查询成绩失败", ex);
+            } catch (ServiceException ex) {
+                throw new ServletException(ex.getMessage());
             }
             req.getRequestDispatcher("/score_edit.jsp").forward(req, resp);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         } catch (Exception e) {
-            throw new ServletException("成绩修改失败", e);
+            log("修改成绩失败", e);
+            throw new ServletException("成绩修改失败，请稍后重试");
         }
     }
 }
