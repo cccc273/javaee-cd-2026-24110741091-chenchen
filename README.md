@@ -44,6 +44,7 @@
 | 2026-12-29 UI 与功能优化 | DeepSeek Harness（deepseek-flash 模型） | 重做登录页、导航、表格/表单/仪表盘界面；新增教学概览统计、学生/成绩搜索、学生行直接录入并预选、课程联想、等级徽章、成功提示；将学生/成绩列表由 ID 倒序改为 ID 升序 | `AI_LOG.md` AI-11 |
 | 2026-12-29 UI 细节二次优化 | DeepSeek Harness（deepseek-flash 模型） | 修复登录页特性图标乱码；按用户反馈取消学生列表每行新增按钮，改为点击学生姓名进入“成绩档案”，在档案页查看已有成绩并直接添加新课程成绩 | `AI_LOG.md` AI-12、`docs/测试/测试报告.md` v1.2 |
 | 2026-12-30 改进动作清单复核 | DeepSeek Harness（deepseek-flash 模型） | 逐项复核评审清单；补显式 `ON DELETE RESTRICT`、更新字段与部署文档、Service 层统一异常转换、新增核心业务规则集成验证脚本并更新测试记录 | `AI_LOG.md` AI-13、`docs/评审整改记录.md` §4、`docs/测试/测试报告.md` v1.3 |
+| 2026-12-30 Docker 实测 | DeepSeek Harness（deepseek-flash 模型） | Dockerfile 改多阶段容器内构建；新增 GitHub Actions Compose 工作流；真实容器运行发现并修复 `init.sql` 中文初始化乱码（新增 `SET NAMES utf8mb4`） | `AI_LOG.md` AI-14、`docs/测试/测试报告.md` §10、`docs/测试/缺陷登记与回归记录.md` DEF-015 |
 
 AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与评分口径的内容均依据最终源码、`db/init.sql`、实验报告和课程文件核对；未实现的功能不写入需求，不把旧 Spring Boot 草稿当作最终实现。具体提示要点、产出摘要、人工指示/修正与未采纳建议见 [AI_LOG.md](./AI_LOG.md)。
 
@@ -78,7 +79,7 @@ AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与�
   - 成绩修改记录最后修改人（登录用户真实姓名）；
   - 删除有成绩的学生时给出关联保护提示；
   - 所有 SQL 参数化，登录后才可访问业务页面。
-- **部署与运维**：`/health` 检查应用和数据库；`scripts/verify_deploy.py` 串起健康检查→登录→学生列表；支持独立 Tomcat9 手工部署与 Compose 备选方案。
+- **部署与运维**：`/health` 检查应用和数据库；`scripts/verify_deploy.py` 串起健康检查→登录→学生列表；支持独立 Tomcat9 手工部署与 Docker Compose（应用在容器内多阶段构建）。
 - **异常边界**：Service 捕获 `SQLException`、写入服务端日志并转换为运行时 `ServiceException`，Controller 只向页面传递通用提示；`db/init.sql` 外键显式声明 `ON DELETE RESTRICT`。
 - **已有测试材料**：需求验收标准、测试用例集、测试报告、缺陷登记、安全自查见 `docs/测试/`；`scripts/verify_core_rules.py` 可重复验证学号唯一性、成绩范围和重复课程等核心规则。当前没有 JUnit 自动化测试代码，运行验证与未覆盖范围在测试报告与 AI_LOG 中如实说明。
 
@@ -94,6 +95,8 @@ javaee-cd-2026-24110741091-chenchen/
 ├── .gitattributes                # PDF 由 Git LFS 管理
 ├── docker-compose.yml
 ├── Dockerfile
+├── .dockerignore
+├── .github/workflows/docker-compose-smoke.yml
 ├── pom.xml
 ├── db/
 │   └── init.sql                  # 建库、sys_user/student/score 三表、演示数据
@@ -165,7 +168,7 @@ mysql -uroot -p < db/init.sql
 
    成功得到 `target/banjiguanli.war`。
 5. **部署到 Tomcat9**：将 WAR 复制到 `$CATALINA_HOME/webapps/`（Windows 为 `%CATALINA_HOME%\webapps\`），启动 Tomcat（`startup.sh` / `startup.bat` 或 `catalina.bat run`）。
-6. **访问**：`http://localhost:8080/banjiguanli/`，默认账号 `admin / 123456`（演示账号，页面已预填）。
+6. **访问**：`http://localhost:8080/banjiguanli/`，默认账号 `admin / 123456`（登录页仅显示演示账号提示，不再预填密码）。
 7. **验证**：访问 `http://localhost:8080/banjiguanli/health` 应为 `app=UP`、`db=UP`；或运行：
 
    ```bash
@@ -178,10 +181,11 @@ mysql -uroot -p < db/init.sql
 
 ## 部署方式
 
-详见 [DEPLOY.md](./DEPLOY.md)：方式一为独立 Tomcat9 + 手工 WAR 部署（推荐/已有历史实测），方式二为 Docker Compose（MySQL8 + Tomcat9；作为备选工件，仓库未留档实际容器启动成功输出）。
+详见 [DEPLOY.md](./DEPLOY.md)：方式一为独立 Tomcat9 + 手工 WAR 部署，方式二为 Docker Compose（MySQL8 + Tomcat9，一键构建并启动）。
 
-- `Dockerfile` 基于 `tomcat:9.0-jdk11`，要求先在宿主机执行 `mvn clean package` 生成 `target/banjiguanli.war` 再 `docker compose build`。
+- `Dockerfile` 为多阶段构建：`maven:3.9.9-eclipse-temurin-11` 阶段在容器内编译 WAR，`tomcat:9.0.99-jdk11-temurin` 阶段部署运行；宿主机只需 Docker，无需预装 Maven/JDK。
 - `docker-compose.yml` 中 `mysql` 使用 `mysql:8.0`，挂载 `db/init.sql` 首次初始化，带 `mysqladmin ping` 健康检查；`app` 等待 `service_healthy` 后启动，并通过 `DB_URL/DB_USERNAME/DB_PASSWORD` 连接 `mysql:3306`。
+- `.github/workflows/docker-compose-smoke.yml` 会在 GitHub Actions 的真实 Docker 环境中执行 `docker compose up -d --build`，等待 `/health` 后运行部署验证与核心业务规则回归。首次真实运行发现并修复 `mysql:8.0` 容器导入中文种子数据按 latin1 解读的问题（`db/init.sql` 顶部显式 `SET NAMES utf8mb4;`），最终运行见 [Actions run 52670788373](https://github.com/cccc273/javaee-cd-2026-24110741091-chenchen/actions/runs/52670788373)：Docker 29.4.2 + Compose v5.1.3，容器内编译 26 个 Java 源文件，部署验证 3/3、核心规则 27/27；当前 Windows 笔记本本身仍未安装 Docker/WSL，容器实测在 GitHub 托管运行器完成。
 
 ## 独立部署验证（仓库留档）
 

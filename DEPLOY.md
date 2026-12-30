@@ -143,16 +143,14 @@ $CATALINA_HOME\bin\shutdown.bat  # Windows
 
 ---
 
-## 方式二：Docker 部署（可选，需先构建 WAR）
+## 方式二：Docker Compose 一键部署（MySQL8 + Tomcat9）
 
-> 说明：本机验证环境未安装 Docker，方式一已实际部署并通过脚本验证；下面 Compose 工件用于演示机器具备 Docker 时快速启动，`docker compose up` 在本仓库未被冒充为“已实测”。Dockerfile 复制的是宿主机构建后的 `target/banjiguanli.war`，因此启动容器前仍需 JDK11 + Maven。
+> Dockerfile 采用多阶段构建：第一阶段用 Maven + JDK11 在容器内编译 WAR，第二阶段用 Tomcat9.0.99 + JDK11 运行。宿主机只需安装 Docker（含 Compose v2），**不需要预先安装 Maven/JDK，也不需要提前生成 WAR**。
 
 ### Step 1. 准备
 
 ```bash
 cd banjiguanli
-# Dockerfile 复制 target/banjiguanli.war，先完成一次 WAR 构建
-mvn clean package
 
 # 确保 docker 和 docker compose 可用
 docker --version
@@ -162,7 +160,7 @@ docker compose version
 ### Step 2. 构建并启动
 
 ```bash
-# 首次构建并启动两个容器（MySQL + Tomcat9）
+# 首次会在容器内下载 Maven 依赖并构建 WAR，同时启动 MySQL8 与 Tomcat9
 docker compose up -d --build
 ```
 
@@ -179,6 +177,10 @@ docker compose ps mysql
 # 确认应用已就绪（MySQL 健康后才会启动）
 docker compose ps app
 # 期望 State: Up
+
+# 探活（等待应用启动完成后）
+curl http://localhost:8080/banjiguanli/health
+# 期望：app=UP 与 db=UP
 ```
 
 ### Step 4. 访问
@@ -200,6 +202,19 @@ docker compose down -v
 # 重建
 docker compose up -d --build
 ```
+
+### Step 6. 自动验证
+
+部署完成后在仓库根目录执行，脚本只依赖 Python 3 标准库：
+
+```bash
+python scripts/verify_deploy.py http://localhost:8080/banjiguanli
+python scripts/verify_core_rules.py http://localhost:8080/banjiguanli
+```
+
+`verify_deploy.py` 校验健康检查、登录跳转、学生列表；`verify_core_rules.py` 校验学号唯一性、成绩 0～100 边界、重复课程、关联删除保护并自动清理临时数据。
+
+GitHub Actions 工作流 `.github/workflows/docker-compose-smoke.yml` 会在真实 Docker 运行器中执行同样的 `docker compose up -d --build` 与两组验证，成功后执行 `docker compose down -v` 清理容器与测试卷。实际验证记录见 [Actions run 52670788373](https://github.com/cccc273/javaee-cd-2026-24110741091-chenchen/actions/runs/52670788373)：Docker 29.4.2 + Compose v5.1.3 下 MySQL 8.0 健康、Tomcat 9.0.99 启动、部署验证 3/3、核心规则 27/27。当前 Windows 笔记本本身未安装 Docker/WSL，因此该实测在 GitHub 托管 Ubuntu 运行器完成，不是本机 Docker Desktop 实测。
 
 ---
 
@@ -251,7 +266,7 @@ netstat -ano | findstr :8080
 
 ### Q8. Docker MySQL 容器启动失败 "password requirements"
 - 新版 MySQL 8 强制密码复杂度，如果密码太短
-- 改 `docker-compose.yml` 里 `MYSQL_ROOT_PASSWORD` 为更复杂的密码，同时改 `db.properties`
+- 改 `docker-compose.yml` 里 `MYSQL_ROOT_PASSWORD` 为更复杂的密码，同时改 `app` 服务的 `DB_PASSWORD`
 
 ---
 
@@ -259,7 +274,9 @@ netstat -ano | findstr :8080
 
 ```
 banjiguanli/
-├── Dockerfile                # Tomcat9 + JDK11 镜像
+├── Dockerfile                # Maven 容器内构建 + Tomcat9/JDK11 运行的多阶段镜像
+├── .dockerignore             # 缩小镜像构建上下文
+├── .github/workflows/docker-compose-smoke.yml # 真实 Docker 构建与业务回归工作流
 ├── docker-compose.yml        # MySQL8 + Tomcat9 一键编排
 ├── DEPLOY.md                 # 本文档
 ├── pom.xml                   # Maven 构建配置
