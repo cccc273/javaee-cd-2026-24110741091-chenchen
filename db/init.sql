@@ -1,4 +1,7 @@
 -- 班级学生成绩管理 数据库初始化脚本
+-- 显式声明客户端连接字符集：避免 mysql:8.0 容器首次自动执行本脚本时按 latin1 读取中文
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS banjiguanli;
 CREATE DATABASE banjiguanli DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE banjiguanli;

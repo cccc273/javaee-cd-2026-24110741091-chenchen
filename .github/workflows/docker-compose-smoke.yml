@@ -51,6 +51,11 @@ jobs:
       - name: Verify deployment (health + login + student list)
         run: python3 scripts/verify_deploy.py http://127.0.0.1:8080/banjiguanli
 
+      - name: Show seeded student data (UTF-8 check)
+        run: |
+          docker compose exec -T mysql mysql --default-character-set=utf8mb4 -uroot -proot123 \
+            -e "SELECT student_no, name, class_name FROM banjiguanli.student ORDER BY id;"
+
       - name: Verify core business rules
         run: python3 scripts/verify_core_rules.py http://127.0.0.1:8080/banjiguanli
 
