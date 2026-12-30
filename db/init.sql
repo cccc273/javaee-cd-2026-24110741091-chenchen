@@ -31,7 +31,7 @@ CREATE TABLE score (
   create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '录入时间',
   update_time DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   UNIQUE KEY uk_student_course (student_id, course_name),
-  CONSTRAINT fk_score_student FOREIGN KEY (student_id) REFERENCES student(id)
+  CONSTRAINT fk_score_student FOREIGN KEY (student_id) REFERENCES student(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='成绩';
 
 -- 测试数据
