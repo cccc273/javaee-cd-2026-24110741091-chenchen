@@ -49,6 +49,7 @@
 | AI-12 | UI 细节与成绩录入交互二次优化 / 2026-12-29 | 修复登录页特性图标乱码；取消学生列表每行新增“录入成绩”按钮，改为点击姓名进入学生成绩档案页，在档案页查看该生成绩小计并内嵌添加新课程成绩表单 | 用户指出登录页图标乱码，并认为给单个学生加成绩不应在列表多塞一排按钮；AI 新增 StudentDetailServlet/student_detail.jsp、ScoreSaveServlet 支持 from=detail 回跳与回显，移除行内按钮并更新文档 | 已重新构建、部署、测试并提交推送 |
 
 | AI-13 | 改进动作清单复核 / 2026-12-30 | 逐项核验 10 项清单；补充显式外键删除规则；新增 ServiceException 统一异常转换并修复不存在学生 ID 的 500；新增 27 项核心业务规则 HTTP 集成验证；修正部署/接口/排序/计数文档 | 用户要求按清单一一处理；AI 区分“已在仓库实现但被误报缺失”和真实缺口，只对真实缺口改代码，未重复添加 last_modified_by 列或 HealthCheckServlet，未虚报 Docker 实测，未改写已发布历史 | 最终构建、部署、核心规则 27/27、冒烟 13/13、一致性 31/31；统一规范提交并推送 |
+| AI-14 | Docker Compose 真实容器验证 / 2026-12-30 | 将 Dockerfile 改为 Maven+JDK11 构建阶段与 Tomcat9.0.99 运行阶段；新增 `.dockerignore` 与 GitHub Actions 工作流；真实运行发现容器中文初始化乱码并修复 | 用户要求 Docker 问题也必须解决，并选择 GitHub Actions 实测方案；AI 不修改本机系统、不虚报本机 Docker Desktop 实测，首轮 CI 失败后定位到 `init.sql` 字符集并修复、复跑成功 | 多阶段构建与 Compose 在真实 Docker 运行器成功；首轮 26/27 暴露 DEF-015，修复后 27/27；临时分支运行记录已留档 |
 
 ---
 
@@ -285,9 +286,29 @@
   - MySQL 元数据 `DELETE_RULE=RESTRICT`；直接插孤儿成绩 ERROR 1452、重复学号 ERROR 1062，拒绝后仍为 2 用户/3 学生/4 成绩；
   - 临时 Java 探针验证默认 `db.properties` 连接正常，`-Ddb.url` 与 `DB_URL` 可覆盖默认，错误库下 `StudentService.list()` 抛 `ServiceException`（cause 为 `SQLSyntaxErrorException`），message 不含 SQL/驱动细节；
   - 测试后恢复演示基线并再次执行 `verify_deploy.py` 全部 PASS。
-- **未做/仍开放**：DEF-006 非数字 `id` 未统一捕获；DEF-002/003/004/005/008/013/014 等仍开放；仍无 JUnit 源码；本机无 Docker，未运行 Compose（只保留工件与静态核对）；不重写已发布的历史提交。
+- **未做/仍开放**：DEF-006 非数字 `id` 未统一捕获；DEF-002/003/004/005/008/013/014 等仍开放；仍无 JUnit 源码；本机无 Docker，未运行 Compose（只保留工件与静态核对；该实测缺口随后由 AI-14 在 GitHub Actions 补齐）；不重写已发布的历史提交。
 - **处置**：采纳真实缺口并完成；本轮提交按 Conventional Commits 规范统一提交，保留已有历史哈希。
 - **证据**：`src/main/java/com/chenchen/banjiguanli/exception/ServiceException.java`、三个 Service、相关 Controller、`ScoreSaveServlet.java`、`db/init.sql`、`scripts/verify_core_rules.py`、`scripts/check_repo_consistency.py`、`DEPLOY.md`、`README.md`、`docs/评审整改记录.md` §4、`docs/测试/测试报告.md` §9、`docs/测试/缺陷登记与回归记录.md` §7。
+
+---
+
+### AI-14　Docker Compose 真实容器验证与容器中文字符集修复
+
+- **日期**：2026-12-30
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **用户要求**：Docker 问题也必须解决；本机为 Windows 11 家庭版，没有 Docker/WSL 且当前会话无管理员权限。用户选择“GitHub Actions 实测（推荐）”方案，允许推送临时验证分支运行真实 Docker。
+- **实施**：
+  - Dockerfile 改为多阶段：`maven:3.9.9-eclipse-temurin-11 AS build` 在容器内 `mvn -B -ntp clean package`；运行阶段为 `tomcat:9.0.99-jdk11-temurin`，复制 `/build/target/banjiguanli.war`，无需宿主机预装 Maven/JDK 或预构建 WAR；
+  - docker-compose 去除过时 `version`，保留 MySQL8 + Tomcat9 编排、健康依赖、数据卷与环境变量连接，并给含 `&` 的 `DB_URL` 加 YAML 引号；
+  - 新增 `.dockerignore` 缩小上下文；新增 `.github/workflows/docker-compose-smoke.yml`，在真实 Docker 环境执行 `docker compose config --quiet`、`docker compose up -d --build`、健康等待、`verify_deploy.py`、`verify_core_rules.py`、状态查看和 `docker compose down -v`；
+  - 由于当前 Git 的 Windows Schannel 后端无法完成 TLS 握手，临时验证分支通过 GitHub Git Data API 创建，Git 树与本地验证树一致；这是推送方式差异，不改变提交内容。
+- **真实失败与修复**：
+  - 首次运行 52670177522：Docker 镜像构建、Compose 启动、`/health` 与部署验证 3/3 全部通过；核心规则 26/27，仅“被保护学生仍存在”失败；
+  - 根因：`mysql:8.0` 容器首次自动执行 `db/init.sql` 时客户端字符集未显式固定，UTF-8 中文种子被按 latin1 解读；本地用 `--default-character-set=utf8mb4` 导入所以此前未暴露；
+  - 修复：`db/init.sql` 顶部加 `SET NAMES utf8mb4;`；工作流新增种子学生查询，核对学生姓名/班级 UTF-8；没有把测试改成只用 ASCII 来掩盖问题，DEF-015 登记为已修复；
+  - 第二次运行 **52670788373**：所有步骤 success。Docker 29.4.2、Compose v5.1.3、runner `ubuntu-26.04`；容器内 Maven 编译 26 个 Java 源文件并生成 WAR；MySQL healthy、app started、健康检查 `app=UP/db=UP`、部署验证 3/3、种子数据“李明/王芳/赵强/软件工程2班”正确、核心规则 **27/27**、容器/卷/网络清理完成。
+- **验证边界**：Docker 实测在 GitHub 托管运行器完成；当前 Windows 笔记本仍未安装 Docker/WSL，因此不称为“本机 Docker Desktop 实测”。本机独立 Tomcat9 + MySQL8 部署与核心规则 27/27 仍见测试报告 §9。
+- **证据**：`Dockerfile`、`.dockerignore`、`docker-compose.yml`、`.github/workflows/docker-compose-smoke.yml`、`db/init.sql`、`docs/测试/测试报告.md` §10、`docs/测试/缺陷登记与回归记录.md` §8、运行地址 <https://github.com/cccc273/javaee-cd-2026-24110741091-chenchen/actions/runs/52670788373>。
 
 ---
 
