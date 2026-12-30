@@ -1,10 +1,8 @@
 # ========================================================
-# 班级学生成绩管理 - docker-compose
-# 一键启动：MySQL 8 + Tomcat9 应用
+# 班级学生成绩管理 - docker compose
+# 一键启动：MySQL 8 + Tomcat9 应用（应用由多阶段 Dockerfile 在容器内构建）
 # 技术栈严格保持 JavaEE8 / Tomcat9 / JDK11，无 jakarta.*
 # ========================================================
-version: "3.8"
-
 services:
   # ---------- 数据库：MySQL 8 ----------
   mysql:
@@ -50,7 +48,7 @@ services:
     environment:
       TZ: Asia/Shanghai
       # 数据库连接（容器内通过服务名 mysql 访问）
-      DB_URL: jdbc:mysql://mysql:3306/banjiguanli?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      DB_URL: "jdbc:mysql://mysql:3306/banjiguanli?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
       DB_USERNAME: root
       DB_PASSWORD: root123
     networks:

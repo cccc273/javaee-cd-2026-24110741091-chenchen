@@ -1,29 +1,32 @@
+# syntax=docker/dockerfile:1
 # ========================================================
-# 班级学生成绩管理 - Dockerfile
-# 基线：JavaEE8 + Tomcat9 + JDK11（严格 javax.*，无 jakarta.*）
+# 班级学生成绩管理 - 多阶段 Dockerfile
+# 阶段一：JDK11 + Maven 在容器内构建 WAR，无需宿主机预装 Maven
+# 阶段二：Tomcat9 + JDK11 运行，严格保持 javax.* / JavaEE8 基线
 # ========================================================
-# 使用官方 Tomcat 9 + JDK 11 镜像，与 pom.xml 中的 Java 11 / Servlet 4.0 完全对齐
-FROM tomcat:9.0-jdk11
+FROM maven:3.9.9-eclipse-temurin-11 AS build
 
-# 维护者声明
-LABEL maintainer="chenchen <chenchen@example.com>" \
-      description="班级学生成绩管理系统 - JavaEE8 + Tomcat9" \
-      version="1.0.0"
+WORKDIR /build
+COPY pom.xml ./
+COPY src ./src
+RUN mvn -B -ntp clean package
 
-# 工作目录
+FROM tomcat:9.0.99-jdk11-temurin
+
+LABEL org.opencontainers.image.title="banjiguanli" \
+      org.opencontainers.image.description="班级学生成绩管理系统 - JavaEE8 + Tomcat9" \
+      org.opencontainers.image.version="1.1.0"
+
+ENV TZ=Asia/Shanghai \
+    CATALINA_OPTS="-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai"
+
 WORKDIR /usr/local/tomcat
 
-# ---- 1. 关闭 Tomcat 的示例应用，减小攻击面 ----
-RUN rm -rf webapps/ROOT webapps/docs webapps/examples webapps/host-manager webapps/manager \
- && mkdir -p webapps/banjiguanli
+# 关闭不需要的示例与管理应用，减小默认攻击面
+RUN rm -rf webapps/ROOT webapps/docs webapps/examples webapps/host-manager webapps/manager
 
-# ---- 2. 复制 WAR 包与外置配置 ----
-# 先构建 WAR（mvn clean package），再把 target/banjiguanli.war 复制到镜像
-COPY target/banjiguanli.war /usr/local/tomcat/webapps/banjiguanli.war
+COPY --from=build /build/target/banjiguanli.war /usr/local/tomcat/webapps/banjiguanli.war
 
-# ---- 3. 暴露 Tomcat 默认端口 ----
 EXPOSE 8080
 
-# ---- 4. 启动命令 ----
-# Tomcat 9 启动脚本，保持前台运行，便于 docker logs 查看
 CMD ["catalina.sh", "run"]

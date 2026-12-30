@@ -1,0 +1,9 @@
+.git
+.github
+.idea
+target
+docs
+scripts
+db
+*.md
+*.iml

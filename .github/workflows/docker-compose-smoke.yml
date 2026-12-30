@@ -1,0 +1,68 @@
+name: Docker Compose Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/docker-ci
+
+permissions:
+  contents: read
+
+jobs:
+  docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Show Docker versions
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Validate compose file
+        run: docker compose config --quiet
+
+      - name: Build and start MySQL + Tomcat
+        run: docker compose up -d --build
+
+      - name: Wait for application and database health
+        run: |
+          for attempt in $(seq 1 80); do
+            if body="$(curl -fsS --max-time 5 http://127.0.0.1:8080/banjiguanli/health 2>/dev/null)" \
+              && printf '%s' "$body" | grep -q 'db=UP'; then
+              printf '%s\n' "$body"
+              exit 0
+            fi
+            echo "Waiting for /health (attempt ${attempt}/80)..."
+            sleep 3
+          done
+          echo "Application did not become healthy in time."
+          exit 1
+
+      - name: Verify deployment (health + login + student list)
+        run: python3 scripts/verify_deploy.py http://127.0.0.1:8080/banjiguanli
+
+      - name: Verify core business rules
+        run: python3 scripts/verify_core_rules.py http://127.0.0.1:8080/banjiguanli
+
+      - name: Show container status
+        run: docker compose ps
+
+      - name: Show compose logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+
+      - name: Stop containers and remove test database
+        if: always()
+        run: docker compose down -v --remove-orphans
