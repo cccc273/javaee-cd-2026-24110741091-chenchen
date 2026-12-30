@@ -1,6 +1,6 @@
 package com.chenchen.banjiguanli.controller;
 
-import com.chenchen.banjiguanli.entity.User;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.ScoreService;
 
 import javax.servlet.ServletException;
@@ -26,8 +26,11 @@ public class ScoreDeleteServlet extends HttpServlet {
         try {
             scoreService.delete(id);
             req.getSession().setAttribute("flashSuccess", "成绩记录已删除");
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         } catch (Exception e) {
-            throw new ServletException("删除成绩失败", e);
+            log("删除成绩失败", e);
+            throw new ServletException("删除成绩失败，请稍后重试");
         }
         resp.sendRedirect(req.getContextPath() + "/score/list");
     }

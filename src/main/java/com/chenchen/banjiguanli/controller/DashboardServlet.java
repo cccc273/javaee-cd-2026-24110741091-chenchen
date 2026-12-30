@@ -2,6 +2,7 @@ package com.chenchen.banjiguanli.controller;
 
 import com.chenchen.banjiguanli.entity.Score;
 import com.chenchen.banjiguanli.entity.Student;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.ScoreService;
 import com.chenchen.banjiguanli.service.StudentService;
 
@@ -13,7 +14,6 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -143,8 +143,8 @@ public class DashboardServlet extends HttpServlet {
             req.setAttribute("courseStats", courseStats);
             req.setAttribute("recentScores", recentScores);
             req.getRequestDispatcher("/dashboard.jsp").forward(req, resp);
-        } catch (SQLException e) {
-            throw new ServletException("加载教学概览失败", e);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         }
     }
 

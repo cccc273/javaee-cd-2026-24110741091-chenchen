@@ -1,6 +1,7 @@
 package com.chenchen.banjiguanli.controller;
 
 import com.chenchen.banjiguanli.entity.User;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.UserService;
 
 import javax.servlet.ServletException;
@@ -10,7 +11,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
-import java.sql.SQLException;
 
 /**
  * 登录：校验用户名密码，成功后写入 Session 并跳转到学生列表。
@@ -36,8 +36,8 @@ public class LoginServlet extends HttpServlet {
                 req.setAttribute("error", "用户名或密码错误");
                 req.getRequestDispatcher("/login.jsp").forward(req, resp);
             }
-        } catch (SQLException e) {
-            throw new ServletException("登录校验失败", e);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         }
     }
 }
