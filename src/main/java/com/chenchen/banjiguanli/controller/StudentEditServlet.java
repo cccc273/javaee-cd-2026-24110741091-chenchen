@@ -1,6 +1,7 @@
 package com.chenchen.banjiguanli.controller;
 
 import com.chenchen.banjiguanli.entity.Student;
+import com.chenchen.banjiguanli.exception.ServiceException;
 import com.chenchen.banjiguanli.service.StudentService;
 
 import javax.servlet.ServletException;
@@ -9,7 +10,6 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.SQLException;
 
 /**
  * 学生编辑：GET 展示编辑表单，POST 保存修改。
@@ -32,8 +32,8 @@ public class StudentEditServlet extends HttpServlet {
             req.setAttribute("student", student);
             req.setAttribute("editMode", true);
             req.getRequestDispatcher("/student_form.jsp").forward(req, resp);
-        } catch (SQLException e) {
-            throw new ServletException("查询学生失败", e);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         }
     }
 
@@ -55,8 +55,11 @@ public class StudentEditServlet extends HttpServlet {
             req.setAttribute("student", s);
             req.setAttribute("editMode", true);
             req.getRequestDispatcher("/student_form.jsp").forward(req, resp);
+        } catch (ServiceException e) {
+            throw new ServletException(e.getMessage());
         } catch (Exception e) {
-            throw new ServletException("修改学生失败", e);
+            log("修改学生失败", e);
+            throw new ServletException("修改学生失败，请稍后重试");
         }
     }
 }
