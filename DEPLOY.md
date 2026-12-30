@@ -126,6 +126,14 @@ python scripts/verify_deploy.py http://localhost:8080/banjiguanli
 
 输出三行 `[PASS]` 才算部署成功；任何一行 `[FAIL]` 会打印原因，配合下面 FAQ 定位。
 
+核心业务规则可再跑一次集成验证（要求当前数据为 `db/init.sql` 的干净基线；脚本只创建并清理自己临时使用的学生/成绩）：
+
+```bash
+python scripts/verify_core_rules.py http://localhost:8080/banjiguanli
+```
+
+该脚本验证学号新增/修改唯一性、trim 查重、删除学生关联保护、成绩 0～100 含端点、负数与超 100 拒绝、同一学生同一课程重复拒绝、不存在的学生 ID 给出业务提示，并清理临时数据。
+
 ### Step 7. 关闭 Tomcat
 
 ```bash
@@ -135,12 +143,17 @@ $CATALINA_HOME\bin\shutdown.bat  # Windows
 
 ---
 
-## 方式二：Docker 一键部署（推荐云服务器 / 无本地依赖）
+## 方式二：Docker 部署（可选，需先构建 WAR）
+
+> 说明：本机验证环境未安装 Docker，方式一已实际部署并通过脚本验证；下面 Compose 工件用于演示机器具备 Docker 时快速启动，`docker compose up` 在本仓库未被冒充为“已实测”。Dockerfile 复制的是宿主机构建后的 `target/banjiguanli.war`，因此启动容器前仍需 JDK11 + Maven。
 
 ### Step 1. 准备
 
 ```bash
 cd banjiguanli
+# Dockerfile 复制 target/banjiguanli.war，先完成一次 WAR 构建
+mvn clean package
+
 # 确保 docker 和 docker compose 可用
 docker --version
 docker compose version
@@ -230,6 +243,8 @@ netstat -ano | findstr :8080
 - init.sql 已正确写死，不应手动改
 - 如果自己改了 sys_user 表，需要用同样方式计算 MD5
 
+> 说明：当前密码为无盐 MD5（课程演示限制，见缺陷 DEF-002），不可用于公网生产；不要通过修改 `db/init.sql` 的明文值绕过摘要校验，应使用 MD5 摘要或后续升级为加盐算法。
+
 ### Q7. 删除学生时报"存在关联成绩"
 - 这是**业务保护**：该学生还有成绩记录
 - 先进入成绩管理，删除所有关联成绩，再删除学生
@@ -248,25 +263,28 @@ banjiguanli/
 ├── docker-compose.yml        # MySQL8 + Tomcat9 一键编排
 ├── DEPLOY.md                 # 本文档
 ├── pom.xml                   # Maven 构建配置
-├── sql/
+├── db/
 │   └── init.sql              # 数据库初始化脚本
 ├── scripts/
-│   └── verify_deploy.py      # 部署后一键验证（探活/登录/列表）
+│   ├── verify_deploy.py      # 部署后一键验证（探活/登录/列表）
+│   ├── verify_core_rules.py  # 核心业务规则集成验证（学号/分数/重复/关联保护）
+│   └── check_repo_consistency.py # 文档与代码一致性检查
 ├── src/main/
 │   ├── resources/
 │   │   └── db.properties     # 数据库连接（可被 -D 覆盖）
 │   ├── java/com/chenchen/banjiguanli/
-│   │   ├── controller/       # Servlet × 10
-│   │   ├── service/          # Service × 3（含业务校验）
+│   │   ├── controller/       # Servlet × 13（含 /health、/dashboard、/student/detail）
+│   │   ├── service/          # Service × 3（业务校验 + SQLException 转换）
+│   │   ├── exception/        # ServiceException 统一运行时业务异常
 │   │   ├── dao/              # DAO × 3（纯 JDBC）
 │   │   ├── entity/           # 实体 × 3
 │   │   ├── filter/           # 过滤器 × 2
 │   │   └── util/             # DBUtil
 │   └── webapp/
 │       ├── WEB-INF/web.xml
-│       ├── login.jsp         # 登录
-│       ├── nav.jsp           # 导航栏（include 片段）
-│       ├── student_list.jsp / student_form.jsp
+│       ├── login.jsp / nav.jsp / messages.jsp
+│       ├── dashboard.jsp
+│       ├── student_list.jsp / student_form.jsp / student_detail.jsp
 │       ├── score_list.jsp / score_form.jsp / score_edit.jsp
 │       └── css/style.css
 └── target/
@@ -284,4 +302,4 @@ banjiguanli/
 
 ---
 
-*文档版本：2026-12-02 — 对应 pom.xml Java 11 / Servlet 4.0 / JSTL 1.2 / MySQL Connector 8.0.33*
+*文档版本：2026-12-30 — 对应 pom.xml Java 11 / Servlet 4.0 / JSTL 1.2 / MySQL Connector 8.0.33*

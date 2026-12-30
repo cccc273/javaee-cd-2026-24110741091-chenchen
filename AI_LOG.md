@@ -48,6 +48,8 @@
 | AI-11 | UI 与功能优化 / 2026-12-29 | 重做登录页、导航、卡片式表格/表单、教学概览仪表盘；新增搜索、行内直达录入并自动选中学生、课程联想、等级徽章、成功提示；列表改升序并去除 JSP 脚本片段 | 用户反馈界面简陋、ID 排列不符合直觉、给某学生加成绩操作不便；AI 在 JavaEE8 技术栈内完成代码与样式改造，实际部署后用 25 项 HTTP 自动化与浏览器逐页验证 | 初版已构建、部署、验证；交互细节由 AI-12 进一步优化 |
 | AI-12 | UI 细节与成绩录入交互二次优化 / 2026-12-29 | 修复登录页特性图标乱码；取消学生列表每行新增“录入成绩”按钮，改为点击姓名进入学生成绩档案页，在档案页查看该生成绩小计并内嵌添加新课程成绩表单 | 用户指出登录页图标乱码，并认为给单个学生加成绩不应在列表多塞一排按钮；AI 新增 StudentDetailServlet/student_detail.jsp、ScoreSaveServlet 支持 from=detail 回跳与回显，移除行内按钮并更新文档 | 已重新构建、部署、测试并提交推送 |
 
+| AI-13 | 改进动作清单复核 / 2026-12-30 | 逐项核验 10 项清单；补充显式外键删除规则；新增 ServiceException 统一异常转换并修复不存在学生 ID 的 500；新增 27 项核心业务规则 HTTP 集成验证；修正部署/接口/排序/计数文档 | 用户要求按清单一一处理；AI 区分“已在仓库实现但被误报缺失”和真实缺口，只对真实缺口改代码，未重复添加 last_modified_by 列或 HealthCheckServlet，未虚报 Docker 实测，未改写已发布历史 | 最终构建、部署、核心规则 27/27、冒烟 13/13、一致性 31/31；统一规范提交并推送 |
+
 ---
 
 ## 3. 逐条记录
@@ -260,6 +262,32 @@
   - 浏览器实际打开检查：登录页乱码消失，显示规范对勾图标；学生列表仅编辑/删除，点击姓名进入新版成绩档案；教学概览与成绩管理新版样式正常。
 - **处置**：采纳；代码以 `feat(profile): 新增学生成绩档案并修复界面图标乱码` 提交，文档以 `docs(profile): 更新成绩档案交互说明与验证记录` 提交，沿用 `feature/student-profile → dev → main` 流程并推送 GitHub。
 - **证据**：`DashboardServlet.java`、`StudentDetailServlet.java`、`ScoreSaveServlet.java`、`StudentListServlet.java`、`ScoreListServlet.java`、`StudentDao.java`、`ScoreDao.java`、`StudentService.java`、`ScoreService.java`、`style.css`、`login.jsp`、`nav.jsp`、`messages.jsp`、`dashboard.jsp`、`student_list.jsp`、`student_detail.jsp`、`student_form.jsp`、`score_list.jsp`、`score_form.jsp`、`score_edit.jsp`、`README.md`、`docs/需求/需求规格说明书.md`、`docs/设计/**`、`docs/测试/测试报告.md`、`docs/测试/缺陷登记与回归记录.md`；本次 `feature/ui-ux`、`feature/student-profile` 相关提交（见 `git log`）。
+
+### AI-13　改进动作清单复核与核心业务验证补齐
+
+- **日期**：2026-12-30
+- **工具**：DeepSeek Harness（deepseek-flash 模型）。
+- **用户反馈（提示要点归纳）**：给出 10 项“仍存在的问题”，涉及 README 的 DEPLOY 链接、数据库配置外置、last_modified_by 字段、外键、/health、Service 层 SQLException、提交规范、PDF 的 Git LFS、Docker/部署验证材料，以及测试报告缺核心业务规则验证。
+- **核实与判断**：
+  - DEPLOY.md、src/main/resources/db.properties、HealthServlet（不是 HealthCheckServlet）、外键主体、8 份 PDF 的 LFS 跟踪都已存在；`modifier` 是最终统一字段而非 `last_modified_by`，不添加同义列；
+  - 真实缺口是：Service 层仍声明并抛出 SQLException、Controller 直接捕获 SQLException；外键没有显式写 `ON DELETE RESTRICT`；不存在的学生 ID 仍靠外键异常返回 500；DEPLOY 目录/数量过时；测试报告缺可重复的核心规则集成验证；
+  - 因此只改真实缺口，不用重复造功能来迎合误报。
+- **修改**：
+  - 新增 `exception/ServiceException`（运行时业务异常）；`UserService`/`StudentService`/`ScoreService` 捕获 `SQLException`、写入 `java.util.logging` 日志并抛出通用提示 `ServiceException`；Controller 改捕获 `ServiceException`，不将 SQL 原因作为用户提示；
+  - `ScoreSaveServlet` 录入前调用 `StudentService.findById`，不存在的学生 ID 返回“所选学生不存在或已被删除”，修复 DEF-007；
+  - `db/init.sql` 外键补 `ON DELETE RESTRICT`，数据库设计文档同步；
+  - 新增 `scripts/verify_core_rules.py`（27 项真实 HTTP 断言，自动清理）；`check_repo_consistency.py` 扩为 31 项；
+  - 修正 DEPLOY/README/需求/架构/数据库/接口/测试用例/安全/缺陷/整改记录中的计数、排序、异常描述；新增 `docs/评审整改记录.md` §4。
+- **构建与验证**：
+  - `mvn -B -ntp clean package`：`BUILD SUCCESS`，Java **26** 个、JSP **10** 个，WAR 4,355,175 字节，SHA-256 `45D446A4C45BD7AD51F24B818BA77C3C68C48C7A160E4BF386F2339ACF046E86`；
+  - D 盘独立 Tomcat9.0.99 + MySQL8.0.29 重新部署，`/health` HTTP 200 `app=UP db=UP`；
+  - `verify_deploy.py` 3/3、`verify_core_rules.py` **27/27**、页面冒烟 **13/13**、一致性 **31/31**；
+  - MySQL 元数据 `DELETE_RULE=RESTRICT`；直接插孤儿成绩 ERROR 1452、重复学号 ERROR 1062，拒绝后仍为 2 用户/3 学生/4 成绩；
+  - 临时 Java 探针验证默认 `db.properties` 连接正常，`-Ddb.url` 与 `DB_URL` 可覆盖默认，错误库下 `StudentService.list()` 抛 `ServiceException`（cause 为 `SQLSyntaxErrorException`），message 不含 SQL/驱动细节；
+  - 测试后恢复演示基线并再次执行 `verify_deploy.py` 全部 PASS。
+- **未做/仍开放**：DEF-006 非数字 `id` 未统一捕获；DEF-002/003/004/005/008/013/014 等仍开放；仍无 JUnit 源码；本机无 Docker，未运行 Compose（只保留工件与静态核对）；不重写已发布的历史提交。
+- **处置**：采纳真实缺口并完成；本轮提交按 Conventional Commits 规范统一提交，保留已有历史哈希。
+- **证据**：`src/main/java/com/chenchen/banjiguanli/exception/ServiceException.java`、三个 Service、相关 Controller、`ScoreSaveServlet.java`、`db/init.sql`、`scripts/verify_core_rules.py`、`scripts/check_repo_consistency.py`、`DEPLOY.md`、`README.md`、`docs/评审整改记录.md` §4、`docs/测试/测试报告.md` §9、`docs/测试/缺陷登记与回归记录.md` §7。
 
 ---
 

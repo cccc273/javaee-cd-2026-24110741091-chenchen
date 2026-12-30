@@ -43,6 +43,7 @@
 | 2026-12-29 评语整改 | DeepSeek Harness（deepseek-flash 模型） | 逐条核实评语；删除重复需求副本；补充一致性自动检查脚本、整改记录与提交规范；配置 Git LFS 管理 PDF 报告 | `AI_LOG.md` AI-10、`docs/评审整改记录.md` |
 | 2026-12-29 UI 与功能优化 | DeepSeek Harness（deepseek-flash 模型） | 重做登录页、导航、表格/表单/仪表盘界面；新增教学概览统计、学生/成绩搜索、学生行直接录入并预选、课程联想、等级徽章、成功提示；将学生/成绩列表由 ID 倒序改为 ID 升序 | `AI_LOG.md` AI-11 |
 | 2026-12-29 UI 细节二次优化 | DeepSeek Harness（deepseek-flash 模型） | 修复登录页特性图标乱码；按用户反馈取消学生列表每行新增按钮，改为点击学生姓名进入“成绩档案”，在档案页查看已有成绩并直接添加新课程成绩 | `AI_LOG.md` AI-12、`docs/测试/测试报告.md` v1.2 |
+| 2026-12-30 改进动作清单复核 | DeepSeek Harness（deepseek-flash 模型） | 逐项复核评审清单；补显式 `ON DELETE RESTRICT`、更新字段与部署文档、Service 层统一异常转换、新增核心业务规则集成验证脚本并更新测试记录 | `AI_LOG.md` AI-13、`docs/评审整改记录.md` §4、`docs/测试/测试报告.md` v1.3 |
 
 AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与评分口径的内容均依据最终源码、`db/init.sql`、实验报告和课程文件核对；未实现的功能不写入需求，不把旧 Spring Boot 草稿当作最终实现。具体提示要点、产出摘要、人工指示/修正与未采纳建议见 [AI_LOG.md](./AI_LOG.md)。
 
@@ -57,7 +58,7 @@ AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与�
 | 持久层 | 纯 JDBC + `PreparedStatement` | 无 ORM、无连接池，便于理解底层与防注入 |
 | 视图 | JSP + JSTL 1.2 + EL | 服务端渲染；全部页面已去除 Java 脚本片段，提示消息使用 JSTL `<c:remove>`，用户数据使用 `<c:out>` / `fn:escapeXml` 转义输出 |
 | 会话/权限 | `HttpSession` + Filter | 登录拦截（认证）、注销失效、统一 UTF-8 编码；无角色授权 |
-| 运维 | `/health`、Dockerfile、docker-compose、Python 验证脚本 | 探活 + 登录 + 学生列表三步验收 |
+| 运维 | `/health`、Dockerfile、docker-compose、Python 验证脚本 | 探活 + 登录 + 学生列表验收；核心业务规则集成验证 |
 
 > 项目坚持 JavaEE8 基线：`javax.servlet.*`、`javax.servlet.jsp.*`、`javax.servlet.http.*`，未引入 `jakarta.*`，未使用 Spring Boot/Spring MVC/MyBatis-Plus。
 
@@ -78,7 +79,8 @@ AI 输出均作为草稿处理：涉及版本基线、业务边界、安全与�
   - 删除有成绩的学生时给出关联保护提示；
   - 所有 SQL 参数化，登录后才可访问业务页面。
 - **部署与运维**：`/health` 检查应用和数据库；`scripts/verify_deploy.py` 串起健康检查→登录→学生列表；支持独立 Tomcat9 手工部署与 Compose 备选方案。
-- **已有测试材料**：需求验收标准、测试用例集、测试报告、缺陷登记、安全自查见 `docs/测试/`。当前没有 JUnit 自动化测试代码，历史运行验证与未覆盖范围在测试报告与 AI_LOG 中如实说明。
+- **异常边界**：Service 捕获 `SQLException`、写入服务端日志并转换为运行时 `ServiceException`，Controller 只向页面传递通用提示；`db/init.sql` 外键显式声明 `ON DELETE RESTRICT`。
+- **已有测试材料**：需求验收标准、测试用例集、测试报告、缺陷登记、安全自查见 `docs/测试/`；`scripts/verify_core_rules.py` 可重复验证学号唯一性、成绩范围和重复课程等核心规则。当前没有 JUnit 自动化测试代码，运行验证与未覆盖范围在测试报告与 AI_LOG 中如实说明。
 
 ## 项目结构
 
@@ -103,11 +105,13 @@ javaee-cd-2026-24110741091-chenchen/
 │   └── 实验报告/                  # 实验一～八过程报告 PDF（Git LFS 指针）
 ├── scripts/
 │   ├── verify_deploy.py          # 探活、登录、学生列表三步验证
-│   └── check_repo_consistency.py # 文档链接、配置外置、/health、数据库字段与外键一致性检查
+│   ├── verify_core_rules.py      # 学号唯一性、成绩范围、重复课程、关联删除保护与清理
+│   └── check_repo_consistency.py # 文档链接、配置外置、/health、异常转换、外键与字段一致性检查
 └── src/main/
     ├── java/com/chenchen/banjiguanli/
     │   ├── controller/           # 13 个 Servlet：登录/注销/学生CRUD/学生成绩档案/成绩CRUD/教学概览/健康检查
     │   ├── service/              # UserService / StudentService / ScoreService（业务校验）
+    │   ├── exception/            # ServiceException（SQLException → 统一运行时业务异常）
     │   ├── dao/                  # UserDao / StudentDao / ScoreDao（纯 JDBC）
     │   ├── entity/               # User / Student / Score
     │   ├── filter/               # EncodingFilter / LoginFilter
@@ -192,7 +196,7 @@ mysql -uroot -p < db/init.sql
 
 ## 已知限制与改进方向
 
-- 密码使用无盐 MD5，所有登录用户权限相同（无角色/权限矩阵）；表单无 CSRF Token，EL 直接输出未统一转义；默认演示凭据随配置提供。详见 [docs/测试/安全自查表.md](./docs/测试/安全自查表.md) 与 [docs/测试/缺陷登记与回归记录.md](./docs/测试/缺陷登记与回归记录.md)。
+- 密码使用无盐 MD5，所有登录用户权限相同（无角色/权限矩阵）；表单无 CSRF Token、无 CSP 安全响应头；用户数据输出已统一使用 `<c:out>` / `fn:escapeXml` 转义；默认演示凭据随配置提供。详见 [docs/测试/安全自查表.md](./docs/测试/安全自查表.md) 与 [docs/测试/缺陷登记与回归记录.md](./docs/测试/缺陷登记与回归记录.md)。
 - 无自动化单元/集成测试；部署验证脚本仅覆盖健康检查、登录、学生列表三步，其他业务规则用例需后续补充执行与回归。
 - 无事务、无连接池；学生删除保护为“先计数后删除”两步，高并发存在竞态风险。
 - 课程设计后续每轮平台评语整改后，应及时更新代码、需求/设计/测试文档与 `AI_LOG.md`，并按规范提交信息提交、推送、在平台点“版本更新提醒”。
